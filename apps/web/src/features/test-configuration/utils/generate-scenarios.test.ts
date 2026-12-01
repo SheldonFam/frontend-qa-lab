@@ -58,4 +58,19 @@ describe("generateScenarios", () => {
 
     expect(uniqueCombinations.size).toBe(scenarios.length);
   });
+
+  it("should fill the language into routes that use {language}", () => {
+    const scenarios = generateScenarios({
+      ...configurations,
+      routes: ["/", "/{language}/pricing"],
+      viewports: [{ name: "Desktop", width: 1440, height: 900 }],
+    });
+
+    expect(scenarios.map((scenario) => scenario.route)).toEqual([
+      "/",
+      "/en/pricing",
+      "/",
+      "/ms/pricing",
+    ]);
+  });
 });
