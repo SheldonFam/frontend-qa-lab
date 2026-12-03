@@ -136,6 +136,7 @@ export function TestConfigurationForm({
           {/* Routes */}
           <TagsInput
             label="Routes"
+            description="Type {language} where the language code goes, for example /{language}/pricing or /?lang={language}"
             withAsterisk
             placeholder="Enter a route and press Enter"
             {...form.getInputProps("routes")}
