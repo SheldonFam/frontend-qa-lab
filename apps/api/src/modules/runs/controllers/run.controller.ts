@@ -1,4 +1,5 @@
-import type { RequestHandler } from "express";
+import type { ApiResponse, TestRun } from "@frontend-qa-lab/contracts";
+import type { Request, RequestHandler } from "express";
 
 import { createRunInputSchema } from "../schemas/create-run.schema.js";
 import { addRunToQueue, stopRun } from "../services/run-queue.js";
@@ -12,7 +13,12 @@ import { isRunFinished } from "../utils/run-status.js";
 
 const MAX_SCENARIOS_PER_RUN = 30;
 
-export const createRunController: RequestHandler = (req, res) => {
+type NoRouteParams = Request["params"];
+
+export const createRunController: RequestHandler<
+  NoRouteParams,
+  ApiResponse<TestRun>
+> = (req, res) => {
   const result = createRunInputSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -55,7 +61,10 @@ export const createRunController: RequestHandler = (req, res) => {
   addRunToQueue(testRun.id, result.data);
 };
 
-export const getRunController: RequestHandler<{ id: string }> = (req, res) => {
+export const getRunController: RequestHandler<
+  { id: string },
+  ApiResponse<TestRun>
+> = (req, res) => {
   const testRun = getRun(req.params.id);
 
   if (!testRun) {
@@ -74,7 +83,10 @@ export const getRunController: RequestHandler<{ id: string }> = (req, res) => {
   });
 };
 
-export const getAllRunsController: RequestHandler = (req, res) => {
+export const getAllRunsController: RequestHandler<
+  NoRouteParams,
+  ApiResponse<TestRun[]>
+> = (req, res) => {
   const testRun = getAllRuns();
 
   return res.status(200).json({
@@ -83,10 +95,10 @@ export const getAllRunsController: RequestHandler = (req, res) => {
   });
 };
 
-export const cancelRunController: RequestHandler<{ id: string }> = (
-  req,
-  res,
-) => {
+export const cancelRunController: RequestHandler<
+  { id: string },
+  ApiResponse<TestRun>
+> = (req, res) => {
   const testRun = getRun(req.params.id);
 
   if (!testRun) {

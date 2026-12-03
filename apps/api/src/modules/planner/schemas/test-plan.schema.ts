@@ -1,3 +1,4 @@
+import type { TestPlan } from "@frontend-qa-lab/contracts";
 import { z } from "zod";
 
 // 1. Step Scope
@@ -78,10 +79,12 @@ export const testPlanOutputSchema = z.strictObject({
   steps: z.array(testPlanStepSchema),
 });
 
-export const testPlanSchema = testPlanOutputSchema.extend({
-  id: z.string(),
-  steps: z.array(testPlanStepWithIdSchema),
-});
+export const testPlanSchema = z.toZod<TestPlan>()(
+  testPlanOutputSchema.extend({
+    id: z.string(),
+    steps: z.array(testPlanStepWithIdSchema),
+  }),
+);
 
 export type TestPlanOutput = z.infer<typeof testPlanOutputSchema>;
-export type TestPlan = z.infer<typeof testPlanSchema>;
+export type { TestPlan };
