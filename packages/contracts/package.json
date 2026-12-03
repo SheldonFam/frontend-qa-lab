@@ -1,0 +1,11 @@
+{
+  "name": "@frontend-qa-lab/contracts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  }
+}
