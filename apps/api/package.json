@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "eval:planner": "tsx evals/planner-eval.ts",
+    "eval:agent": "tsx evals/agent-eval.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
