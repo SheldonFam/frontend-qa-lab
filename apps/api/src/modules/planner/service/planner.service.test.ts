@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { InvalidTestPlanError } from "./invalid-test-plan-error.js";
+import {
+  InvalidTestPlanError,
+  UnsafeTestPlanError,
+} from "./invalid-test-plan-error.js";
 import { generateTestPlan, processPlannerOutput } from "./planner.service.js";
 import { PromptInput } from "./prompt-builder.js";
 import { mockLLMClient } from "../clients/mock-llm.client.js";
@@ -194,9 +197,12 @@ describe("generateTestPlan checks", () => {
 
     const { client } = createPlanClient([unsafePlan, unsafePlan]);
 
-    await expect(generateTestPlan(checkInput, client)).rejects.toThrow(
+    const result = generateTestPlan(checkInput, client);
+
+    await expect(result).rejects.toThrow(
       "The AI plan was blocked because it contains unsafe text",
     );
+    await expect(result).rejects.toBeInstanceOf(UnsafeTestPlanError);
   });
 });
 
