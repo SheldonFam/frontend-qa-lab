@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Browser } from "playwright";
 
 import { launchBrowser } from "../../../browser/browser-manager.js";
@@ -835,5 +835,66 @@ describe("executeRun when the run is cancelled", () => {
     ).rejects.toThrow("Browser launch failed");
 
     expect(runRepository.findById(run.id)?.status).toBe("failed");
+  });
+});
+
+describe("executeRun when the run takes too long", () => {
+  beforeEach(() => {
+    runRepository.clear();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const input: CreateRunInput = {
+    configuration: {
+      targetUrl: "https://example.com",
+      languages: ["en"],
+      routes: ["/login"],
+      viewports: [
+        {
+          name: "desktop",
+          width: 1280,
+          height: 720,
+        },
+      ],
+    },
+    requirements: "Test login functionality",
+  };
+
+  it("should mark the run as failed when it reaches the 60 minute limit", async () => {
+    const run = createRun(input);
+    const timeLimit = new AbortController();
+
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeLimit.signal);
+    vi.spyOn(mockLLMClient, "generate").mockImplementationOnce(async () => {
+      timeLimit.abort();
+
+      return {
+        name: "Login plan",
+        description: "Check the login page",
+        steps: [
+          {
+            action: "assert_visible",
+            target: "login-form",
+          },
+        ],
+      };
+    });
+
+    await expect(
+      executeRun(run.id, input, { signal: new AbortController().signal }),
+    ).rejects.toThrow();
+
+    const updatedRun = runRepository.findById(run.id);
+
+    expect(AbortSignal.timeout).toHaveBeenCalledWith(60 * 60 * 1000);
+    expect(updatedRun?.status).toBe("failed");
+    expect(updatedRun?.error).toBe(
+      "The run took longer than 60 minutes and was stopped.",
+    );
+    expect(launchBrowser).not.toHaveBeenCalled();
   });
 });

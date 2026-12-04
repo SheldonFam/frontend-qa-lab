@@ -1,6 +1,7 @@
-import OpenAI from "openai";
+import type OpenAI from "openai";
 
 import { env } from "../../../config/env.js";
+import { createOpenAIClient } from "../../../utils/create-openai-client.js";
 import { getOpenAIErrorMessage } from "../../../utils/get-openai-error-message.js";
 import type { AgentClient } from "./agent-client.js";
 
@@ -132,7 +133,10 @@ let defaultClient: AgentClient | undefined;
 export const openAIAgentClient: AgentClient = {
   generateResponse(input) {
     if (!defaultClient) {
-      defaultClient = createOpenAIAgentClient(new OpenAI(), env.OPENAI_MODEL);
+      defaultClient = createOpenAIAgentClient(
+        createOpenAIClient(),
+        env.OPENAI_MODEL,
+      );
     }
 
     return defaultClient.generateResponse(input);

@@ -191,6 +191,12 @@ describe("openAIAgentClient errors", () => {
     );
   });
 
+  it("should explain when the AI service takes too long", async () => {
+    await expect(
+      generateResponseWith(new OpenAI.APIConnectionTimeoutError()),
+    ).rejects.toThrow("The AI service took too long to answer.");
+  });
+
   it("should report a connection problem", async () => {
     await expect(
       generateResponseWith(new Error("socket hang up")),
