@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Browser } from "playwright";
 
 import type { TestPlan } from "../../planner/schemas/test-plan.schema.js";
@@ -10,11 +10,18 @@ import type {
   TestScenario,
 } from "../../runs/types/scenario.types.js";
 
+import { env } from "../../../config/env.js";
+import { isPublicUrl } from "../../../security/is-public-url.js";
+
 import { createAgentRuntime } from "./agent-runtime.js";
 import { runAgentScenario } from "./agent-scenario-runner.js";
 
 vi.mock("./agent-runtime.js", () => ({
   createAgentRuntime: vi.fn(),
+}));
+
+vi.mock("../../../security/is-public-url.js", () => ({
+  isPublicUrl: vi.fn(),
 }));
 
 vi.mock("node:fs/promises", () => ({
@@ -333,5 +340,50 @@ describe("runAgentScenario", () => {
     expect(result.status).toBe("failed");
     expect(result.agentSteps).toEqual([step]);
     expect(result.agentSummary).toBeNull();
+  });
+});
+
+describe("runAgentScenario when private addresses are not allowed", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    env.ALLOW_PRIVATE_ADDRESSES = false;
+  });
+
+  afterEach(() => {
+    env.ALLOW_PRIVATE_ADDRESSES = true;
+  });
+
+  it("should stop before the agent starts when the page ends on a private address", async () => {
+    const runtime = {
+      ...createRuntime(),
+      page: {
+        goto: vi.fn().mockResolvedValue(null),
+        screenshot: vi.fn().mockResolvedValue(undefined),
+        url: vi.fn().mockReturnValue("http://127.0.0.1/admin"),
+      },
+    };
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+    vi.mocked(isPublicUrl).mockResolvedValue(false);
+
+    const result = await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      testPlan,
+      "run-1",
+    );
+
+    expect(isPublicUrl).toHaveBeenCalledWith("http://127.0.0.1/admin");
+    expect(result.status).toBe("failed");
+    expect(result.error).toBe(
+      "The page led to a private or local address, so the test was stopped",
+    );
+    expect(runtime.runAgent).not.toHaveBeenCalled();
+    expect(runtime.page.screenshot).not.toHaveBeenCalled();
+    expect(result.screenshotPath).toBeNull();
   });
 });

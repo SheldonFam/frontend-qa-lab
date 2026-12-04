@@ -7,6 +7,8 @@ import { createAgentRuntime } from "./agent-runtime.js";
 import { buildAgentMessages } from "./build-agent-messages.js";
 import { buildAssertions } from "./build-assertions.js";
 import { getPageDetails } from "./get-page-details.js";
+import { env } from "../../../config/env.js";
+import { isPublicUrl } from "../../../security/is-public-url.js";
 import { getErrorSummary } from "../../../utils/get-error-summary.js";
 import { saveScreenshot } from "../../../utils/screenshots.js";
 
@@ -100,6 +102,15 @@ export async function runAgentScenario(
 
     // 3. Navigate to the Scenario URL
     await runtime.page.goto(result.url);
+
+    if (
+      !env.ALLOW_PRIVATE_ADDRESSES &&
+      !(await isPublicUrl(runtime.page.url()))
+    ) {
+      throw new Error(
+        "The page led to a private or local address, so the test was stopped",
+      );
+    }
 
     pageLoaded = true;
 

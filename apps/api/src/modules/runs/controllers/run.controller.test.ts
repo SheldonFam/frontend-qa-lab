@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
 
 import {
@@ -20,6 +20,9 @@ import type { TestConfiguration } from "../schemas/test-configuration.schema.js"
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
 import type { TestRun } from "../types/run.types.js";
 
+import { env } from "../../../config/env.js";
+import { isPublicUrl } from "../../../security/is-public-url.js";
+
 // Mock Run Service
 vi.mock("../services/run.service.js", () => ({
   cancelRun: vi.fn(),
@@ -27,6 +30,10 @@ vi.mock("../services/run.service.js", () => ({
   executeRun: vi.fn(),
   getAllRuns: vi.fn(),
   getRun: vi.fn(),
+}));
+
+vi.mock("../../../security/is-public-url.js", () => ({
+  isPublicUrl: vi.fn(),
 }));
 
 // Mock Express Response
@@ -452,5 +459,58 @@ describe("cancelRunController", () => {
       success: true,
       data: cancelledRun,
     });
+  });
+});
+
+describe("createRunController when private addresses are not allowed", () => {
+  const input: CreateRunInput = {
+    configuration: {
+      targetUrl: "http://localhost:3000",
+      languages: ["en"],
+      routes: ["/runs"],
+      viewports: [{ name: "desktop", width: 1280, height: 720 }],
+    },
+    requirements: "Show me the saved runs",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    env.ALLOW_PRIVATE_ADDRESSES = false;
+  });
+
+  afterEach(() => {
+    env.ALLOW_PRIVATE_ADDRESSES = true;
+  });
+
+  it("should return 400 when the target URL is not a public website", async () => {
+    vi.mocked(isPublicUrl).mockResolvedValue(false);
+
+    const res = createMockResponse();
+
+    await createRunController({ body: input } as Request, res, vi.fn());
+
+    expect(isPublicUrl).toHaveBeenCalledWith("http://localhost:3000");
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      error: {
+        code: "PRIVATE_ADDRESS_NOT_ALLOWED",
+        message:
+          "The target URL must be a public website. Private, local and unknown addresses are not allowed",
+      },
+    });
+    expect(createRun).not.toHaveBeenCalled();
+  });
+
+  it("should create the run when the target URL is a public website", async () => {
+    vi.mocked(isPublicUrl).mockResolvedValue(true);
+    vi.mocked(createRun).mockReturnValue({ id: "run-002" } as TestRun);
+
+    const res = createMockResponse();
+
+    await createRunController({ body: input } as Request, res, vi.fn());
+
+    expect(createRun).toHaveBeenCalledWith(input);
+    expect(res.status).toHaveBeenCalledWith(202);
   });
 });

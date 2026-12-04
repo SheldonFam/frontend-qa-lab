@@ -6,6 +6,7 @@ export default defineConfig({
     env: {
       PLANNER_CLIENT: "mock",
       DATABASE_FILE: ":memory:",
+      ALLOW_PRIVATE_ADDRESSES: "true",
     },
   },
 });

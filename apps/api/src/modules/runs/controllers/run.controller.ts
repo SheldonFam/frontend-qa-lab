@@ -1,6 +1,9 @@
 import type { ApiResponse, TestRun } from "@frontend-qa-lab/contracts";
 import type { Request, RequestHandler } from "express";
 
+import { env } from "../../../config/env.js";
+import { isPublicUrl } from "../../../security/is-public-url.js";
+
 import { createRunInputSchema } from "../schemas/create-run.schema.js";
 import { addRunToQueue, stopRun } from "../services/run-queue.js";
 import {
@@ -18,7 +21,7 @@ type NoRouteParams = Request["params"];
 export const createRunController: RequestHandler<
   NoRouteParams,
   ApiResponse<TestRun>
-> = (req, res) => {
+> = async (req, res) => {
   const result = createRunInputSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -43,6 +46,22 @@ export const createRunController: RequestHandler<
       error: {
         code: "TOO_MANY_SCENARIOS",
         message: `A run can have at most ${MAX_SCENARIOS_PER_RUN} scenarios, but this one has ${scenarioCount}`,
+      },
+    });
+
+    return;
+  }
+
+  if (
+    !env.ALLOW_PRIVATE_ADDRESSES &&
+    !(await isPublicUrl(result.data.configuration.targetUrl))
+  ) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: "PRIVATE_ADDRESS_NOT_ALLOWED",
+        message:
+          "The target URL must be a public website. Private, local and unknown addresses are not allowed",
       },
     });
 
