@@ -21,6 +21,8 @@ import { analyzeFailure } from "../../analysis/failure-analysis.service.js";
 import { getErrorSummary } from "../../../utils/get-error-summary.js";
 
 const RESTART_ERROR_MESSAGE = "The API restarted before this run finished.";
+const RUN_TIME_LIMIT_MINUTES = 60;
+const RUN_TIME_LIMIT_ERROR_MESSAGE = `The run took longer than ${RUN_TIME_LIMIT_MINUTES} minutes and was stopped.`;
 
 type ExecuteRunOptions = {
   agentClient?: AgentClient;
@@ -58,6 +60,8 @@ export async function executeRun(
 ): Promise<void> {
   const { configuration, requirements } = input;
   const { agentClient, signal } = options;
+  const timeLimit = AbortSignal.timeout(RUN_TIME_LIMIT_MINUTES * 60 * 1000);
+  const runSignal = signal ? AbortSignal.any([signal, timeLimit]) : timeLimit;
 
   const run = runRepository.findById(runId);
 
@@ -85,7 +89,7 @@ export async function executeRun(
       getPlannerClient(),
     );
 
-    signal?.throwIfAborted();
+    runSignal.throwIfAborted();
 
     // Step 2: Save Global Test Plan
     runRepository.update(runId, {
@@ -96,7 +100,7 @@ export async function executeRun(
     // Step 3: Launch Browser
     browser = await launchBrowser();
 
-    signal?.throwIfAborted();
+    runSignal.throwIfAborted();
 
     // Step 4: Execute scenarios using Agent
     for (const scenario of run.scenarios) {
@@ -112,7 +116,7 @@ export async function executeRun(
         agentClient,
       );
 
-      signal?.throwIfAborted();
+      runSignal.throwIfAborted();
 
       if (result.status === "failed") {
         result.failureAnalysis = await analyzeFailure({
@@ -121,7 +125,7 @@ export async function executeRun(
           result,
         });
 
-        signal?.throwIfAborted();
+        runSignal.throwIfAborted();
       }
 
       // Step 5: Save scenario result and status
@@ -138,10 +142,14 @@ export async function executeRun(
       return;
     }
 
+    const errorMessage = timeLimit.aborted
+      ? RUN_TIME_LIMIT_ERROR_MESSAGE
+      : getErrorSummary(error);
+
     runRepository.update(runId, {
       status: "failed",
       completedAt: new Date().toISOString(),
-      error: getErrorSummary(error),
+      error: errorMessage,
     });
 
     throw error;

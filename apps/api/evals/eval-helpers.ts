@@ -3,6 +3,7 @@ import path from "node:path";
 import OpenAI from "openai";
 
 import { env } from "../src/config/env.js";
+import { AI_REQUEST_TIMEOUT_MS } from "../src/utils/create-openai-client.js";
 
 const MAX_RETRIES = 5;
 const RESULTS_DIRECTORY = path.join(import.meta.dirname, "results");
@@ -17,6 +18,7 @@ export function createEvalOpenAIClient(): OpenAI {
   return new OpenAI({
     apiKey: env.OPENAI_API_KEY,
     maxRetries: MAX_RETRIES,
+    timeout: AI_REQUEST_TIMEOUT_MS,
   });
 }
 

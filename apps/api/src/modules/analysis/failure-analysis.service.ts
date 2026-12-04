@@ -1,7 +1,8 @@
-import OpenAI from "openai";
+import type OpenAI from "openai";
 import { z } from "zod";
 
 import { env } from "../../config/env.js";
+import { createOpenAIClient } from "../../utils/create-openai-client.js";
 import { getErrorSummary } from "../../utils/get-error-summary.js";
 
 import {
@@ -19,7 +20,7 @@ async function requestFailureAnalysis(
   input: FailureAnalysisInput,
 ): Promise<FailureAnalysis> {
   if (!openai) {
-    openai = new OpenAI();
+    openai = createOpenAIClient();
   }
 
   const prompt = buildFailureAnalysisPrompt(input);

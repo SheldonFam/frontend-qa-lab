@@ -1,7 +1,8 @@
-import OpenAI from "openai";
+import type OpenAI from "openai";
 import { z } from "zod";
 
 import { env } from "../../../config/env.js";
+import { createOpenAIClient } from "../../../utils/create-openai-client.js";
 import { getOpenAIErrorMessage } from "../../../utils/get-openai-error-message.js";
 import { testPlanOutputSchema } from "../schemas/test-plan.schema.js";
 import { InvalidTestPlanError } from "../service/invalid-test-plan-error.js";
@@ -63,7 +64,10 @@ let defaultClient: LLMClient | undefined;
 export const openAILLMClient: LLMClient = {
   generate(prompt) {
     if (!defaultClient) {
-      defaultClient = createOpenAILLMClient(new OpenAI(), env.OPENAI_MODEL);
+      defaultClient = createOpenAILLMClient(
+        createOpenAIClient(),
+        env.OPENAI_MODEL,
+      );
     }
 
     return defaultClient.generate(prompt);
