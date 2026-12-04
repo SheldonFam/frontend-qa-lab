@@ -15,6 +15,7 @@
     "test:web": "pnpm --filter @frontend-qa-lab/web test",
     "test:api": "pnpm --filter @frontend-qa-lab/api test",
     "eval:planner": "pnpm --filter @frontend-qa-lab/api eval:planner",
+    "eval:agent": "pnpm --filter @frontend-qa-lab/api eval:agent",
     "format": "prettier . --write",
     "format:check": "prettier . --check"
   },
