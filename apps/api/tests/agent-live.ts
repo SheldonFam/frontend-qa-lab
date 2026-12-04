@@ -126,7 +126,9 @@ async function main() {
   }
 }
 
-main().catch((error: unknown) => {
+try {
+  await main();
+} catch (error: unknown) {
   console.error("Browser Agent Test Failed:", error);
   process.exitCode = 1;
-});
+}

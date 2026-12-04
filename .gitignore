@@ -34,6 +34,7 @@ playwright-report/
 test-results/
 apps/api/screenshots/
 apps/api/data/
+apps/api/evals/results/
 
 # Temporary files
 *.tmp

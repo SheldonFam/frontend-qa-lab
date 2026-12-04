@@ -4,3 +4,10 @@ export class InvalidTestPlanError extends Error {
     this.name = "InvalidTestPlanError";
   }
 }
+
+export class UnsafeTestPlanError extends InvalidTestPlanError {
+  constructor(message: string) {
+    super(message);
+    this.name = "UnsafeTestPlanError";
+  }
+}

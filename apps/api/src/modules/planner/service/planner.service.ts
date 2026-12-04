@@ -1,7 +1,10 @@
 import type { LLMClient } from "../clients/llm.client.js";
 import { testPlanOutputSchema } from "../schemas/test-plan.schema.js";
 import type { TestPlan } from "../schemas/test-plan.schema.js";
-import { InvalidTestPlanError } from "./invalid-test-plan-error.js";
+import {
+  InvalidTestPlanError,
+  UnsafeTestPlanError,
+} from "./invalid-test-plan-error.js";
 import { createTestPlan } from "./test-plan.factory.js";
 import { buildPlannerPrompt } from "./prompt-builder.js";
 import type { PlannerPrompt, PromptInput } from "./prompt-builder.js";
@@ -36,7 +39,7 @@ function containsInjectionLikeContent(value: unknown): boolean {
 
 function assertSafeTestPlan(testPlan: TestPlan): void {
   if (containsInjectionLikeContent(testPlan)) {
-    throw new InvalidTestPlanError(
+    throw new UnsafeTestPlanError(
       "The AI plan was blocked because it contains unsafe text",
     );
   }

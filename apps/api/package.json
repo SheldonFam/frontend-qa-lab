@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "lint": "eslint .",
     "test": "vitest run",
+    "eval:planner": "tsx evals/planner-eval.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
