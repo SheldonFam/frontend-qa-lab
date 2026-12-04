@@ -4,7 +4,7 @@ import type { Browser } from "playwright";
 import { createBrowserContext } from "./browser-manager.js";
 
 describe("createBrowserContext", () => {
-  it("should start the browser context with the viewport and the language", async () => {
+  it("should start the browser context with the viewport, the language and no service workers", async () => {
     const newContext = vi.fn().mockResolvedValue({});
     const browser = { newContext } as unknown as Browser;
 
@@ -16,6 +16,7 @@ describe("createBrowserContext", () => {
         height: 844,
       },
       locale: "ms",
+      serviceWorkers: "block",
     });
   });
 });

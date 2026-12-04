@@ -26,6 +26,8 @@ import {
   createPage,
   launchBrowser,
 } from "../../../browser/browser-manager.js";
+import { env } from "../../../config/env.js";
+import { blockPrivateRequests } from "../../../security/block-private-requests.js";
 
 type AgentRuntimeOptions = {
   runId: string;
@@ -71,6 +73,10 @@ export async function createAgentRuntime(
   );
 
   try {
+    if (!env.ALLOW_PRIVATE_ADDRESSES) {
+      await blockPrivateRequests(context);
+    }
+
     const page = await createPage(context);
 
     const diagnostics = createBrowserDiagnostics();

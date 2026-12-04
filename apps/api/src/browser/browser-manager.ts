@@ -22,6 +22,7 @@ export function createBrowserContext(
   return browser.newContext({
     viewport,
     locale: language,
+    serviceWorkers: "block",
   });
 }
 
