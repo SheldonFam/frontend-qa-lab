@@ -14,6 +14,8 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import app from "../src/app.js";
+import { auth } from "../src/auth/auth.js";
+import { env } from "../src/config/env.js";
 
 import { launchBrowser } from "../src/browser/browser-manager.js";
 import { runAgentScenario } from "../src/modules/agent/runtime/agent-scenario-runner.js";
@@ -31,9 +33,23 @@ vi.mock("../src/modules/agent/runtime/agent-scenario-runner.js", () => ({
   runAgentScenario: vi.fn(),
 }));
 
+const TEST_USER_EMAIL = "runs-tester@example.com";
+const TEST_USER_PASSWORD = "runs-tester-password-123";
+
 describe("Runs API Integration", () => {
   let server: Server;
   let baseUrl: string;
+  let signedInCookie: string;
+
+  function fetchSignedIn(
+    url: string,
+    options: RequestInit = {},
+  ): Promise<Response> {
+    const headers = new Headers(options.headers);
+    headers.set("cookie", signedInCookie);
+
+    return fetch(url, { ...options, headers });
+  }
 
   function createTestRun(runId: string): TestRun {
     return {
@@ -101,6 +117,31 @@ describe("Runs API Integration", () => {
     }
 
     baseUrl = `http://127.0.0.1:${address.port}`;
+
+    await auth.api.createUser({
+      body: {
+        email: TEST_USER_EMAIL,
+        password: TEST_USER_PASSWORD,
+        name: "Runs Tester",
+      },
+    });
+
+    const signInResponse = await fetch(`${baseUrl}/auth/sign-in/email`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: env.FRONTEND_URL,
+      },
+      body: JSON.stringify({
+        email: TEST_USER_EMAIL,
+        password: TEST_USER_PASSWORD,
+      }),
+    });
+
+    signedInCookie = signInResponse.headers
+      .getSetCookie()
+      .map((cookie) => cookie.split(";")[0])
+      .join("; ");
   });
 
   afterAll(async () => {
@@ -137,7 +178,7 @@ describe("Runs API Integration", () => {
       requirements: "Test login functionality",
     };
 
-    const response = await fetch(`${baseUrl}/runs`, {
+    const response = await fetchSignedIn(`${baseUrl}/runs`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -173,7 +214,7 @@ describe("Runs API Integration", () => {
         createScreenshotResult(scenario.id, null),
     );
 
-    const response = await fetch(`${baseUrl}/runs`, {
+    const response = await fetchSignedIn(`${baseUrl}/runs`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -212,7 +253,7 @@ describe("Runs API Integration", () => {
   });
 
   it("should return 400 when a route leaves the target website after the language is filled in", async () => {
-    const response = await fetch(`${baseUrl}/runs`, {
+    const response = await fetchSignedIn(`${baseUrl}/runs`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -292,7 +333,7 @@ describe("Runs API Integration", () => {
       }),
     );
 
-    const response = await fetch(`${baseUrl}/runs`, {
+    const response = await fetchSignedIn(`${baseUrl}/runs`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -321,7 +362,7 @@ describe("Runs API Integration", () => {
       expect(runRepository.findById(runId)?.status).toBe("completed");
     });
 
-    const getResponse = await fetch(`${baseUrl}/runs/${runId}`);
+    const getResponse = await fetchSignedIn(`${baseUrl}/runs/${runId}`);
     const getBody = await getResponse.json();
 
     expect(getResponse.status).toBe(200);
@@ -380,7 +421,7 @@ describe("Runs API Integration", () => {
       );
 
     async function startRun(): Promise<string> {
-      const response = await fetch(`${baseUrl}/runs`, {
+      const response = await fetchSignedIn(`${baseUrl}/runs`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -416,9 +457,12 @@ describe("Runs API Integration", () => {
   });
 
   it("should return 404 when cancelling a run that does not exist", async () => {
-    const response = await fetch(`${baseUrl}/runs/non-existent-run/cancel`, {
-      method: "POST",
-    });
+    const response = await fetchSignedIn(
+      `${baseUrl}/runs/non-existent-run/cancel`,
+      {
+        method: "POST",
+      },
+    );
 
     const body = await response.json();
 
@@ -431,7 +475,7 @@ describe("Runs API Integration", () => {
 
     runRepository.create(createTestRun(runId));
 
-    const response = await fetch(`${baseUrl}/runs/${runId}/cancel`, {
+    const response = await fetchSignedIn(`${baseUrl}/runs/${runId}/cancel`, {
       method: "POST",
     });
 
@@ -480,7 +524,7 @@ describe("Runs API Integration", () => {
     );
 
     async function startRun(): Promise<string> {
-      const response = await fetch(`${baseUrl}/runs`, {
+      const response = await fetchSignedIn(`${baseUrl}/runs`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -494,7 +538,7 @@ describe("Runs API Integration", () => {
     }
 
     async function cancelRun(runId: string): Promise<Response> {
-      return fetch(`${baseUrl}/runs/${runId}/cancel`, {
+      return fetchSignedIn(`${baseUrl}/runs/${runId}/cancel`, {
         method: "POST",
       });
     }
@@ -567,7 +611,7 @@ describe("Runs API Integration", () => {
         createScreenshotResult(scenarioId, screenshotPath),
       );
 
-      const response = await fetch(
+      const response = await fetchSignedIn(
         `${baseUrl}/runs/${runId}/scenarios/${scenarioId}/screenshot`,
       );
 
@@ -585,7 +629,7 @@ describe("Runs API Integration", () => {
   });
 
   it("should return 404 when run does not exist", async () => {
-    const response = await fetch(
+    const response = await fetchSignedIn(
       `${baseUrl}/runs/non-existent-run/scenarios/scenario-1/screenshot`,
     );
 
@@ -600,7 +644,7 @@ describe("Runs API Integration", () => {
 
     runRepository.create(createTestRun(runId));
 
-    const response = await fetch(
+    const response = await fetchSignedIn(
       `${baseUrl}/runs/${runId}/scenarios/non-existent-scenario/screenshot`,
     );
 
@@ -620,7 +664,7 @@ describe("Runs API Integration", () => {
       createScreenshotResult(scenarioId, null),
     );
 
-    const response = await fetch(
+    const response = await fetchSignedIn(
       `${baseUrl}/runs/${runId}/scenarios/${scenarioId}/screenshot`,
     );
 
@@ -631,7 +675,7 @@ describe("Runs API Integration", () => {
   });
 
   it("should return 400 when the request body is not valid JSON", async () => {
-    const response = await fetch(`${baseUrl}/runs`, {
+    const response = await fetchSignedIn(`${baseUrl}/runs`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -650,5 +694,35 @@ describe("Runs API Integration", () => {
         message: "Request body is not valid JSON",
       },
     });
+  });
+
+  it.each([
+    { label: "list runs", method: "GET", path: "/runs" },
+    { label: "start a run", method: "POST", path: "/runs" },
+    { label: "see a run", method: "GET", path: "/runs/any-run" },
+    { label: "cancel a run", method: "POST", path: "/runs/any-run/cancel" },
+    {
+      label: "see a screenshot",
+      method: "GET",
+      path: "/runs/any-run/scenarios/any-scenario/screenshot",
+    },
+  ])("should refuse to $label when not signed in", async ({ method, path }) => {
+    const response = await fetch(`${baseUrl}${path}`, { method });
+    const body = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(body).toEqual({
+      success: false,
+      error: {
+        code: "NOT_SIGNED_IN",
+        message: "Sign in to continue",
+      },
+    });
+  });
+
+  it("should keep the health check open when not signed in", async () => {
+    const response = await fetch(`${baseUrl}/health`);
+
+    expect(response.status).toBe(200);
   });
 });

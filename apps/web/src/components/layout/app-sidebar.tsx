@@ -1,6 +1,7 @@
-import { NavLink, Stack, Text } from "@mantine/core";
+import { Box, NavLink, Stack, Text } from "@mantine/core";
 import { NavLink as RouterNavLink } from "react-router";
 import { APP_NAME } from "../../constants/app";
+import { SignOutButton } from "../../features/auth/components/sign-out-button";
 import classes from "./app-sidebar.module.css";
 import { navigationItems } from "./navigation-items";
 
@@ -30,6 +31,10 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
           />
         ))}
       </Stack>
+
+      <Box mt="auto">
+        <SignOutButton />
+      </Box>
     </Stack>
   );
 }

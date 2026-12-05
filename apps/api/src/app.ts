@@ -5,6 +5,7 @@ import { auth } from "./auth/auth.js";
 import { env } from "./config/env.js";
 import { notFoundHandler } from "./middleware/not-found-handler.js";
 import { errorHandler } from "./middleware/error-handler.js";
+import { requireSignIn } from "./middleware/require-sign-in.js";
 import runRoutes from "./modules/runs/routes/run.routes.js";
 import { registerAgentTools } from "./modules/agent/register-agent-tools.js";
 
@@ -32,7 +33,7 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.use("/runs", runRoutes);
+app.use("/runs", requireSignIn, runRoutes);
 
 // Not Found Handler
 app.use(notFoundHandler);

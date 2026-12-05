@@ -20,6 +20,7 @@ This page lists what is protected today, what is not protected yet, and what mus
 | Passwords are stored as hashes, never as plain text                                                                                                       | Better Auth                                                             |
 | Sign-in is limited to 3 tries every 10 seconds per IP address                                                                                             | `auth/auth.ts`                                                          |
 | Sign-in requests are accepted only from the web app's address (`FRONTEND_URL`)                                                                            | `auth/auth.ts`                                                          |
+| Runs need sign-in: listing, starting, viewing and cancelling runs, and screenshots. The health check and sign-in routes stay open                         | `middleware/require-sign-in.ts`                                         |
 | API keys stay in `apps/api/.env`, which git ignores                                                                                                       | `.gitignore`                                                            |
 
 "Private address" means the IP ranges in `security/is-private-address.ts`, for example `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`.
@@ -49,13 +50,14 @@ The command asks for the password, so it is never saved in a file or in your ter
 2. **Redirects later in the test are not re-checked.** The redirect check runs once, after the first page load. If the agent clicks a link that redirects to a private address, only the first request of that click is checked.
 3. **A site name can change its address.** The check looks up a site's IP address, and the browser looks it up again a moment later. A site that answers with a public address the first time and a private address the second time can get through (this is called DNS rebinding).
 4. **WebSocket connections are not checked.** The request blocking does not cover them.
-5. **Runs are not protected yet.** Sign-in exists, but anyone who can reach the API can still start, see and cancel runs (planned next). There is also no cap on waiting runs.
-6. **The sign-in limit trusts the `X-Forwarded-For` header.** Better Auth reads the user's IP address from this header. Without a proxy in front of the API that sets it, a person can send a different value on each try and get around the limit.
+5. **No cap on waiting runs.** A signed-in user can add as many runs to the queue as they like.
+6. **The sign-in limit trusts the `X-Forwarded-For` header.** Better Auth reads the user's IP address from this header. Without a proxy in front of the API that sets it, a person can send a different value on each try and get around the limit. When the header is missing, everyone shares one sign-in counter and the API prints a "Rate limiting could not determine a client IP" warning. On your own computer this is harmless.
 
 ## Before deploying for other people
 
 1. Run the browser on an isolated network that cannot reach private addresses at all. This is the only complete fix for gaps 1 to 4.
-2. Protect runs with sign-in, and add a cap on waiting runs.
-3. Put the API behind a proxy that sets `X-Forwarded-For`, and tell Better Auth which proxy to trust (`advanced.ipAddress` in `auth/auth.ts`).
+2. Add a cap on waiting runs.
+3. Run the API with `NODE_ENV=production`, put it behind a proxy that sets `X-Forwarded-For`, and tell Better Auth which proxy to trust (`advanced.ipAddress` in `auth/auth.ts`).
 4. Consider an allowlist: only test websites the user owns or has permission to test.
 5. Keep `ALLOW_PRIVATE_ADDRESSES=false`.
+6. Serve the web app and the API from the same site. The sign-in cookie uses `SameSite=Lax`, so the browser does not send it to an API on a different site. If they must be on different sites, follow the Cookies guide in the Better Auth docs.
