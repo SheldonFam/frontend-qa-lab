@@ -8,6 +8,13 @@
       "when": 1795251972762,
       "tag": "0000_create_runs_and_scenarios",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796444275273,
+      "tag": "0001_create_auth_tables",
+      "breakpoints": true
     }
   ]
 }

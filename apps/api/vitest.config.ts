@@ -7,6 +7,7 @@ export default defineConfig({
       PLANNER_CLIENT: "mock",
       DATABASE_FILE: ":memory:",
       ALLOW_PRIVATE_ADDRESSES: "true",
+      BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters-long",
     },
   },
 });
