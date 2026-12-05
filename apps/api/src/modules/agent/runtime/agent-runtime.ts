@@ -18,7 +18,11 @@ import { convertToolsToDefinitions } from "../utils/tool-schema-converter.js";
 import { runAgentLoop, type AgentLoopResult } from "./agent-loop.js";
 import { buildAgentStep } from "./build-agent-step.js";
 
-import type { ToolContext, ToolResult } from "../types/tool.types.js";
+import type {
+  ToolCallResult,
+  ToolContext,
+  ToolResult,
+} from "../types/tool.types.js";
 import type { AgentStep } from "../../runs/types/scenario.types.js";
 
 import {
@@ -58,6 +62,7 @@ type AgentRuntimeSession = {
   context: BrowserContext;
   diagnostics: ReturnType<typeof createBrowserDiagnostics>;
   agentSteps: AgentStep[];
+  toolCallResults: ToolCallResult[];
   toolContext: ToolContext;
 
   executeTool: (
@@ -112,6 +117,7 @@ export async function createAgentRuntime(
       });
 
     const agentSteps: AgentStep[] = [];
+    const toolCallResults: ToolCallResult[] = [];
     let lastPageInspection: string | null = null;
 
     const executeAgentTool = async (
@@ -122,6 +128,7 @@ export async function createAgentRuntime(
       const agentStep = buildAgentStep(toolName, args, result);
 
       agentSteps.push(agentStep);
+      toolCallResults.push({ toolName, result });
       options.onAgentStep?.(agentStep);
 
       if (toolName === "inspect_page" && result.success) {
@@ -159,6 +166,7 @@ export async function createAgentRuntime(
       context,
       diagnostics,
       agentSteps,
+      toolCallResults,
       toolContext,
       executeTool,
       runAgent,

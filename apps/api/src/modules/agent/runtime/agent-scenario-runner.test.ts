@@ -10,6 +10,8 @@ import type {
   TestScenario,
 } from "../../runs/types/scenario.types.js";
 
+import type { ToolCallResult } from "../types/tool.types.js";
+
 import { env } from "../../../config/env.js";
 import { isPublicUrl } from "../../../security/is-public-url.js";
 
@@ -74,6 +76,7 @@ const expectedScreenshotPath = path.join(
 
 function createRuntime() {
   const agentSteps: AgentStep[] = [];
+  const toolCallResults: ToolCallResult[] = [];
 
   return {
     page: {
@@ -86,6 +89,7 @@ function createRuntime() {
       failedRequests: [],
     },
     agentSteps,
+    toolCallResults,
     runAgent: vi.fn(),
     executeTool: vi.fn().mockResolvedValue({
       success: false,
@@ -238,39 +242,25 @@ describe("runAgentScenario", () => {
   it("should return a relative screenshot path when the scenario passes", async () => {
     const runtime = createRuntime();
 
+    runtime.toolCallResults.push({
+      toolName: "assert_url",
+      result: {
+        success: true,
+        data: {
+          expectedPath: "/",
+          actualPath: "/",
+          passed: true,
+          reason: "URL_MATCHED",
+        },
+        error: null,
+      },
+    });
+
     runtime.runAgent.mockResolvedValue({
       status: "completed",
       message: "Done",
       steps: 1,
-      messages: [
-        {
-          role: "assistant",
-          content: "",
-          toolCalls: [
-            {
-              id: "call-1",
-              name: "assert_url",
-              arguments: {
-                expectedPath: "/",
-              },
-            },
-          ],
-        },
-        {
-          role: "tool",
-          toolCallId: "call-1",
-          content: JSON.stringify({
-            success: true,
-            data: {
-              expectedPath: "/",
-              actualPath: "/",
-              passed: true,
-              reason: "URL_MATCHED",
-            },
-            error: null,
-          }),
-        },
-      ],
+      messages: [],
     });
 
     vi.mocked(createAgentRuntime).mockResolvedValue(
@@ -366,6 +356,51 @@ describe("runAgentScenario", () => {
     expect(result.status).toBe("failed");
     expect(result.agentSteps).toEqual([step]);
     expect(result.agentSummary).toBeNull();
+  });
+
+  it("should keep the check results when the AI step fails", async () => {
+    const runtime = createRuntime();
+
+    runtime.toolCallResults.push({
+      toolName: "assert_visible",
+      result: {
+        success: true,
+        data: { role: "heading", name: "Checkboxes", passed: true },
+        error: null,
+      },
+    });
+
+    runtime.runAgent.mockRejectedValue(
+      new Error("The AI service usage limit was reached. Try again later."),
+    );
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    const result = await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      testPlan,
+      "run-1",
+    );
+
+    expect(result.status).toBe("failed");
+    expect(result.error).toBe(
+      "The AI service usage limit was reached. Try again later.",
+    );
+    expect(result.assertions).toEqual([
+      {
+        name: "assert_visible",
+        passed: true,
+        message: JSON.stringify({
+          role: "heading",
+          name: "Checkboxes",
+          passed: true,
+        }),
+      },
+    ]);
   });
 });
 

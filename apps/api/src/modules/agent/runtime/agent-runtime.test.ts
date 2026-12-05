@@ -435,6 +435,9 @@ describe("Agent Runtime", () => {
         error: null,
       });
       expect(runtime.agentSteps).toHaveLength(2);
+      expect(
+        runtime.toolCallResults.map((toolCallResult) => toolCallResult.result),
+      ).toEqual([firstResult, firstResult]);
     } finally {
       await runtime.close();
     }
