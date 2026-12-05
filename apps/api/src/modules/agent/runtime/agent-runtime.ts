@@ -18,7 +18,11 @@ import { convertToolsToDefinitions } from "../utils/tool-schema-converter.js";
 import { runAgentLoop, type AgentLoopResult } from "./agent-loop.js";
 import { buildAgentStep } from "./build-agent-step.js";
 
-import type { ToolContext, ToolResult } from "../types/tool.types.js";
+import type {
+  ToolCallResult,
+  ToolContext,
+  ToolResult,
+} from "../types/tool.types.js";
 import type { AgentStep } from "../../runs/types/scenario.types.js";
 
 import {
@@ -28,6 +32,15 @@ import {
 } from "../../../browser/browser-manager.js";
 import { env } from "../../../config/env.js";
 import { blockPrivateRequests } from "../../../security/block-private-requests.js";
+
+const UNCHANGED_PAGE_RESULT: ToolResult<unknown> = {
+  success: true,
+  data: {
+    unchanged: true,
+    message: "The page has not changed since your last inspect_page call.",
+  },
+  error: null,
+};
 
 type AgentRuntimeOptions = {
   runId: string;
@@ -49,6 +62,7 @@ type AgentRuntimeSession = {
   context: BrowserContext;
   diagnostics: ReturnType<typeof createBrowserDiagnostics>;
   agentSteps: AgentStep[];
+  toolCallResults: ToolCallResult[];
   toolContext: ToolContext;
 
   executeTool: (
@@ -103,6 +117,8 @@ export async function createAgentRuntime(
       });
 
     const agentSteps: AgentStep[] = [];
+    const toolCallResults: ToolCallResult[] = [];
+    let lastPageInspection: string | null = null;
 
     const executeAgentTool = async (
       toolName: string,
@@ -112,7 +128,19 @@ export async function createAgentRuntime(
       const agentStep = buildAgentStep(toolName, args, result);
 
       agentSteps.push(agentStep);
+      toolCallResults.push({ toolName, result });
       options.onAgentStep?.(agentStep);
+
+      if (toolName === "inspect_page" && result.success) {
+        const pageInspection = JSON.stringify(result.data);
+
+        // Every AI request sends the whole conversation again, so repeating an unchanged page wastes the AI usage limit
+        if (pageInspection === lastPageInspection) {
+          return UNCHANGED_PAGE_RESULT;
+        }
+
+        lastPageInspection = pageInspection;
+      }
 
       return result;
     };
@@ -138,6 +166,7 @@ export async function createAgentRuntime(
       context,
       diagnostics,
       agentSteps,
+      toolCallResults,
       toolContext,
       executeTool,
       runAgent,

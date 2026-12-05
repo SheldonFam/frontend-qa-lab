@@ -23,6 +23,11 @@ export type ToolResult<TData> =
       };
     };
 
+export type ToolCallResult = {
+  toolName: string;
+  result: ToolResult<unknown>;
+};
+
 export type RegisteredTool = {
   name: string;
   description: string;

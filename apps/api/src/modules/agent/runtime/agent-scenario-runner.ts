@@ -131,7 +131,7 @@ export async function runAgentScenario(
     result.agentSummary = agentResult.message;
 
     // 6. Collect actual Assertion results
-    const assertionResult = buildAssertions(agentResult.messages);
+    const assertionResult = buildAssertions(runtime.toolCallResults);
 
     result.assertions = assertionResult.assertions;
     result.error = assertionResult.error;
@@ -196,6 +196,7 @@ export async function runAgentScenario(
     if (runtime) {
       copyDiagnostics(result, runtime.diagnostics);
       result.agentSteps = [...runtime.agentSteps];
+      result.assertions = buildAssertions(runtime.toolCallResults).assertions;
     }
 
     return result;

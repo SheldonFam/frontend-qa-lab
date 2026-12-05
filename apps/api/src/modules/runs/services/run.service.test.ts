@@ -425,6 +425,84 @@ describe("executeRun", () => {
     expect(updatedRun?.results).toHaveLength(4);
     expect(browser.close).toHaveBeenCalledOnce();
   });
+
+  it("should not give a scenario navigate steps to the routes of the run", async () => {
+    const twoRouteInput: CreateRunInput = {
+      configuration: {
+        targetUrl: "https://example.com",
+        languages: ["en"],
+        routes: ["/", "/checkboxes"],
+        viewports: [
+          {
+            name: "desktop",
+            width: 1280,
+            height: 720,
+          },
+        ],
+      },
+      requirements: "Check the heading on each page",
+    };
+
+    const run = createRun(twoRouteInput);
+
+    vi.spyOn(mockLLMClient, "generate").mockResolvedValueOnce({
+      name: "Heading plan",
+      description: "Check the heading on each page",
+      steps: [
+        { action: "navigate", target: "/" },
+        {
+          action: "assert_visible",
+          target: "home heading",
+          scope: { routes: ["/"] },
+        },
+        { action: "navigate", target: "/checkboxes" },
+        {
+          action: "assert_visible",
+          target: "checkboxes heading",
+          scope: { routes: ["/checkboxes"] },
+        },
+      ],
+    });
+
+    vi.mocked(launchBrowser).mockResolvedValue({
+      close: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Browser);
+
+    vi.mocked(runAgentScenario).mockImplementation(
+      async (_browser, _configuration, scenario) => ({
+        scenarioId: scenario.id,
+        status: "passed",
+        url: `https://example.com${scenario.route}`,
+        title: "Example Domain",
+        consoleErrors: [],
+        pageErrors: [],
+        failedRequests: [],
+        buttons: [],
+        inputs: [],
+        error: null,
+        assertions: [],
+        agentSteps: [],
+        agentSummary: null,
+        failureAnalysis: null,
+        screenshotPath: null,
+      }),
+    );
+
+    await executeRun(run.id, twoRouteInput);
+
+    // Each call gets the scenario as the 3rd argument and its test plan as the 4th
+    const actionsByRoute = vi
+      .mocked(runAgentScenario)
+      .mock.calls.map((call) => [
+        call[2].route,
+        call[3].steps.map((step) => step.action),
+      ]);
+
+    expect(actionsByRoute).toEqual([
+      ["/", ["assert_visible"]],
+      ["/checkboxes", ["assert_visible"]],
+    ]);
+  });
 });
 
 describe("executeRun with a language marker in the route", () => {

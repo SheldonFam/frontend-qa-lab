@@ -86,13 +86,15 @@ export async function executeRun(
 
   let browser: Browser | undefined;
 
+  const runRoutes = getScenarioRoutes(run.scenarios);
+
   try {
     // Step 1: Generate Global Test Plan
     const testPlan = await generateTestPlan(
       {
         targetUrl: configuration.targetUrl,
         languages: configuration.languages,
-        routes: getScenarioRoutes(run.scenarios),
+        routes: runRoutes,
         viewports: configuration.viewports,
         requirements,
       },
@@ -116,7 +118,12 @@ export async function executeRun(
     // Step 4: Execute scenarios using Agent
     for (const scenario of run.scenarios) {
       // Map the global Test Plan to the current scenario
-      const scenarioTestPlan = mapTestPlanToScenario(testPlan, scenario);
+      const scenarioTestPlan = mapTestPlanToScenario(
+        testPlan,
+        scenario,
+        configuration.targetUrl,
+        runRoutes,
+      );
 
       startCurrentScenario(runId, scenario.id);
 
