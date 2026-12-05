@@ -5,18 +5,26 @@ import type {
   ApiTestRun,
 } from "../../../types/api";
 
+import { API_BASE_URL } from "../../../constants/api";
 import { ApiError } from "./api-error";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
+const UNAUTHORIZED_STATUS = 401;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, options);
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      credentials: "include",
+    });
   } catch {
     throw new Error("Cannot reach the server. Check that the API is running.");
+  }
+
+  if (response.status === UNAUTHORIZED_STATUS) {
+    // A full page load clears the saved session, so the sign-in check runs again
+    window.location.assign("/sign-in");
   }
 
   let body: ApiSuccessResponse<T> | ApiErrorResponse;
