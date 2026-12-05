@@ -9,13 +9,21 @@ import { runRepository } from "../repositories/run.repository.js";
 
 import type { TestConfiguration } from "../schemas/test-configuration.schema.js";
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
-import type { ScenarioResult } from "../types/scenario.types.js";
+import type { RunUpdate } from "../types/run.types.js";
+import type { AgentStep, ScenarioResult } from "../types/scenario.types.js";
 
+import {
+  clearCurrentScenario,
+  getCurrentScenario,
+  onRunChanged,
+  startCurrentScenario,
+} from "./live-run-updates.js";
 import {
   cancelRun,
   createRun,
   executeRun,
   failUnfinishedRuns,
+  getRunUpdate,
 } from "./run.service.js";
 import { mockLLMClient } from "../../planner/clients/mock-llm.client.js";
 
@@ -896,5 +904,150 @@ describe("executeRun when the run takes too long", () => {
       "The run took longer than 60 minutes and was stopped.",
     );
     expect(launchBrowser).not.toHaveBeenCalled();
+  });
+});
+
+describe("executeRun live updates", () => {
+  beforeEach(() => {
+    runRepository.clear();
+    vi.clearAllMocks();
+    vi.mocked(analyzeFailure).mockResolvedValue(null);
+  });
+
+  const input: CreateRunInput = {
+    configuration: {
+      targetUrl: "https://example.com",
+      languages: ["en"],
+      routes: ["/"],
+      viewports: [
+        {
+          name: "desktop",
+          width: 1280,
+          height: 720,
+        },
+      ],
+    },
+    requirements: "Test the home page",
+  };
+
+  const agentStep: AgentStep = {
+    tool: "inspect_page",
+    arguments: {},
+    success: true,
+    passed: null,
+    error: null,
+  };
+
+  function createBrowser(): Browser {
+    return {
+      close: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Browser;
+  }
+
+  function createResult(scenarioId: string): ScenarioResult {
+    return {
+      scenarioId,
+      status: "passed",
+      url: "https://example.com/",
+      title: "Example Domain",
+      consoleErrors: [],
+      pageErrors: [],
+      error: null,
+      failedRequests: [],
+      inputs: [],
+      buttons: [],
+      assertions: [],
+      agentSteps: [agentStep],
+      agentSummary: null,
+      failureAnalysis: null,
+      screenshotPath: null,
+    };
+  }
+
+  function collectRunUpdates(runId: string): {
+    runUpdates: RunUpdate[];
+    stopListening: () => void;
+  } {
+    const runUpdates: RunUpdate[] = [];
+
+    const stopListening = onRunChanged(runId, () => {
+      const runUpdate = getRunUpdate(runId);
+
+      if (runUpdate) {
+        runUpdates.push(runUpdate);
+      }
+    });
+
+    return { runUpdates, stopListening };
+  }
+
+  it("should send the run after each change, with the running scenario and its steps", async () => {
+    const run = createRun(input);
+    const scenario = run.scenarios[0]!;
+    const { runUpdates, stopListening } = collectRunUpdates(run.id);
+
+    vi.mocked(launchBrowser).mockResolvedValue(createBrowser());
+    vi.mocked(runAgentScenario).mockImplementation(
+      async (
+        _browser,
+        _configuration,
+        testScenario,
+        _testPlan,
+        _runId,
+        _agentClient,
+        onAgentStep,
+      ) => {
+        onAgentStep?.(agentStep);
+
+        return createResult(testScenario.id);
+      },
+    );
+
+    await executeRun(run.id, input);
+    stopListening();
+
+    expect(
+      runUpdates.map((runUpdate) => [
+        runUpdate.run.status,
+        runUpdate.currentScenario,
+      ]),
+    ).toEqual([
+      ["planning", null],
+      ["running", null],
+      ["running", { scenarioId: scenario.id, agentSteps: [] }],
+      ["running", { scenarioId: scenario.id, agentSteps: [agentStep] }],
+      ["running", null],
+      ["completed", null],
+    ]);
+  });
+
+  it("should forget the running scenario and send the failed run when a scenario throws", async () => {
+    const run = createRun(input);
+    const { runUpdates, stopListening } = collectRunUpdates(run.id);
+
+    vi.mocked(launchBrowser).mockResolvedValue(createBrowser());
+    vi.mocked(runAgentScenario).mockRejectedValue(new Error("Browser crashed"));
+
+    await expect(executeRun(run.id, input)).rejects.toThrow("Browser crashed");
+    stopListening();
+
+    expect(getCurrentScenario(run.id)).toBeNull();
+    expect(runUpdates.at(-1)?.run.status).toBe("failed");
+  });
+
+  it("should send the cancelled run without the scenario that was running", () => {
+    const run = createRun(input);
+    const scenario = run.scenarios[0]!;
+    const { runUpdates, stopListening } = collectRunUpdates(run.id);
+
+    startCurrentScenario(run.id, scenario.id);
+    cancelRun(run);
+    stopListening();
+    clearCurrentScenario(run.id);
+
+    expect(runUpdates.at(-1)).toMatchObject({
+      run: { status: "cancelled" },
+      currentScenario: null,
+    });
   });
 });

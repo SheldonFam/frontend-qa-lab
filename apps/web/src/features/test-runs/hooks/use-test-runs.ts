@@ -1,9 +1,17 @@
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type {
+  ApiCurrentScenario,
+  ApiRunStatus,
+  ApiRunUpdate,
+} from "../../../types/api";
 
 import { ApiError } from "../api/api-error";
 import {
   cancelTestRun,
   createTestRun,
+  getRunEventsUrl,
   getTestRun,
   getTestRuns,
 } from "../api/test-run-api";
@@ -13,7 +21,6 @@ import { toTestRun } from "../utils/to-test-run";
 
 const TEST_RUNS_KEY = ["test-runs"];
 
-const DETAIL_REFRESH_INTERVAL = 1000;
 const LIST_REFRESH_INTERVAL = 3000;
 
 const MAX_RETRIES = 3;
@@ -96,18 +103,49 @@ export function useTestRun(id: string | undefined) {
     },
     enabled: Boolean(id),
     retry: shouldRetry,
-    refetchInterval: (query) => {
-      if (query.state.status === "error") {
-        return false;
-      }
-
-      const status = query.state.data?.status;
-
-      if (status && isRunFinished(status)) {
-        return false;
-      }
-
-      return DETAIL_REFRESH_INTERVAL;
-    },
   });
+}
+
+export function useTestRunUpdates(
+  id: string | undefined,
+  runStatus: ApiRunStatus | undefined,
+): ApiCurrentScenario | null {
+  const queryClient = useQueryClient();
+  const [currentScenario, setCurrentScenario] =
+    useState<ApiCurrentScenario | null>(null);
+
+  const shouldListen =
+    id !== undefined && runStatus !== undefined && !isRunFinished(runStatus);
+
+  useEffect(() => {
+    if (!id || !shouldListen) {
+      return;
+    }
+
+    const eventSource = new EventSource(getRunEventsUrl(id), {
+      withCredentials: true,
+    });
+
+    eventSource.onmessage = (event: MessageEvent<string>) => {
+      const runUpdate = JSON.parse(event.data) as ApiRunUpdate;
+
+      queryClient.setQueryData([...TEST_RUNS_KEY, id], runUpdate.run);
+      setCurrentScenario(runUpdate.currentScenario);
+    };
+
+    eventSource.onerror = () => {
+      // The browser stops retrying only when the server refuses (such as 401 or 404), so reload the run to show why
+      if (eventSource.readyState === EventSource.CLOSED) {
+        void queryClient.invalidateQueries({
+          queryKey: [...TEST_RUNS_KEY, id],
+        });
+      }
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [id, shouldListen, queryClient]);
+
+  return currentScenario;
 }

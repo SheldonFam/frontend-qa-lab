@@ -20,8 +20,14 @@ import { env } from "../src/config/env.js";
 import { launchBrowser } from "../src/browser/browser-manager.js";
 import { runAgentScenario } from "../src/modules/agent/runtime/agent-scenario-runner.js";
 import { runRepository } from "../src/modules/runs/repositories/run.repository.js";
-import type { TestRun } from "../src/modules/runs/types/run.types.js";
-import type { ScenarioResult } from "../src/modules/runs/types/scenario.types.js";
+import type {
+  RunUpdate,
+  TestRun,
+} from "../src/modules/runs/types/run.types.js";
+import type {
+  AgentStep,
+  ScenarioResult,
+} from "../src/modules/runs/types/scenario.types.js";
 
 // Mock Browser Manager
 vi.mock("../src/browser/browser-manager.js", () => ({
@@ -100,6 +106,39 @@ describe("Runs API Integration", () => {
       failureAnalysis: null,
       screenshotPath,
     };
+  }
+
+  function createRunUpdateReader(response: Response): {
+    readNextRunUpdate: () => Promise<RunUpdate | null>;
+  } {
+    if (!response.body) {
+      throw new Error("The response has no body");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let receivedText = "";
+
+    async function readNextRunUpdate(): Promise<RunUpdate | null> {
+      while (!receivedText.includes("\n\n")) {
+        const { done, value } = await reader.read();
+
+        if (done) {
+          return null;
+        }
+
+        receivedText += decoder.decode(value, { stream: true });
+      }
+
+      const messageEnd = receivedText.indexOf("\n\n");
+      const message = receivedText.slice(0, messageEnd);
+
+      receivedText = receivedText.slice(messageEnd + 2);
+
+      return JSON.parse(message.replace("data: ", "")) as RunUpdate;
+    }
+
+    return { readNextRunUpdate };
   }
 
   beforeAll(async () => {
@@ -587,6 +626,129 @@ describe("Runs API Integration", () => {
     expect(launchBrowser).toHaveBeenCalledTimes(1);
   });
 
+  it("should return 404 when following a run that does not exist", async () => {
+    const response = await fetchSignedIn(
+      `${baseUrl}/runs/non-existent-run/events`,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(body.error.code).toBe("RUN_NOT_FOUND");
+  });
+
+  it("should send a finished run once and then end the stream", async () => {
+    const runId = `events-test-${Date.now()}`;
+    const testRun = createTestRun(runId);
+
+    runRepository.create(testRun);
+
+    const response = await fetchSignedIn(`${baseUrl}/runs/${runId}/events`);
+    const streamText = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    expect(streamText).toBe(
+      `data: ${JSON.stringify({ run: testRun, currentScenario: null })}\n\n`,
+    );
+  });
+
+  it("should stream the steps of the running scenario and the run until it finishes", async () => {
+    const agentStep: AgentStep = {
+      tool: "inspect_page",
+      arguments: {},
+      success: true,
+      passed: null,
+      error: null,
+    };
+
+    const browser = {
+      close: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Browser;
+
+    vi.mocked(launchBrowser).mockResolvedValue(browser);
+
+    let finishScenario: () => void = () => {};
+
+    const scenarioCanFinish = new Promise<void>((resolve) => {
+      finishScenario = resolve;
+    });
+
+    vi.mocked(runAgentScenario).mockImplementation(
+      async (
+        _browser,
+        _config,
+        scenario,
+        _testPlan,
+        _runId,
+        _agentClient,
+        onAgentStep,
+      ) => {
+        onAgentStep?.(agentStep);
+        await scenarioCanFinish;
+
+        return createScreenshotResult(scenario.id, null);
+      },
+    );
+
+    const startResponse = await fetchSignedIn(`${baseUrl}/runs`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        configuration: {
+          targetUrl: "https://example.com",
+          languages: ["en"],
+          routes: ["/"],
+          viewports: [
+            {
+              name: "desktop",
+              width: 1280,
+              height: 720,
+            },
+          ],
+        },
+        requirements: "Test the home page",
+      }),
+    });
+    const startBody = await startResponse.json();
+    const runId: string = startBody.data.id;
+    const scenarioId: string = startBody.data.scenarios[0].id;
+
+    await vi.waitFor(() => {
+      expect(runAgentScenario).toHaveBeenCalledOnce();
+    });
+
+    const response = await fetchSignedIn(`${baseUrl}/runs/${runId}/events`);
+    const { readNextRunUpdate } = createRunUpdateReader(response);
+
+    expect(await readNextRunUpdate()).toMatchObject({
+      run: { status: "running", results: [] },
+      currentScenario: { scenarioId, agentSteps: [agentStep] },
+    });
+
+    finishScenario();
+
+    const laterRunUpdates: RunUpdate[] = [];
+    let nextRunUpdate = await readNextRunUpdate();
+
+    while (nextRunUpdate) {
+      laterRunUpdates.push(nextRunUpdate);
+      nextRunUpdate = await readNextRunUpdate();
+    }
+
+    expect(
+      laterRunUpdates.map((runUpdate) => [
+        runUpdate.run.status,
+        runUpdate.run.results.length,
+        runUpdate.currentScenario,
+      ]),
+    ).toEqual([
+      ["running", 1, null],
+      ["completed", 1, null],
+    ]);
+  });
+
   it("should return a screenshot when it exists", async () => {
     const runId = `screenshot-test-${Date.now()}`;
     const scenarioId = "scenario-1";
@@ -701,6 +863,7 @@ describe("Runs API Integration", () => {
     { label: "start a run", method: "POST", path: "/runs" },
     { label: "see a run", method: "GET", path: "/runs/any-run" },
     { label: "cancel a run", method: "POST", path: "/runs/any-run/cancel" },
+    { label: "follow a run live", method: "GET", path: "/runs/any-run/events" },
     {
       label: "see a screenshot",
       method: "GET",

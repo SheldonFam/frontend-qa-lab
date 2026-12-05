@@ -15,6 +15,7 @@ import { saveScreenshot } from "../../../utils/screenshots.js";
 import type { TestPlan } from "../../planner/schemas/test-plan.schema.js";
 import type { TestConfiguration } from "../../runs/schemas/test-configuration.schema.js";
 import type {
+  AgentStep,
   ScenarioResult,
   TestScenario,
 } from "../../runs/types/scenario.types.js";
@@ -61,6 +62,7 @@ export async function runAgentScenario(
   testPlan: TestPlan,
   runId: string,
   agentClient?: AgentClient,
+  onAgentStep?: (agentStep: AgentStep) => void,
 ): Promise<ScenarioResult> {
   const result: ScenarioResult = {
     scenarioId: scenario.id,
@@ -98,6 +100,7 @@ export async function runAgentScenario(
       viewport: scenario.viewport,
       language: scenario.language,
       allowedTools,
+      onAgentStep,
     });
 
     // 3. Navigate to the Scenario URL

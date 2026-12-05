@@ -74,6 +74,10 @@ export function cancelTestRun(runId: string): Promise<ApiTestRun> {
   });
 }
 
+export function getRunEventsUrl(runId: string): string {
+  return `${API_BASE_URL}/runs/${encodeURIComponent(runId)}/events`;
+}
+
 export function getScenarioScreenshotUrl(
   runId: string,
   scenarioId: string,

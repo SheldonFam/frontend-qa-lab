@@ -11,12 +11,13 @@ import { ExecutionSummaryCard } from "../components/execution-summary-card";
 import { RunInformationCard } from "../components/run-information-card";
 import { ScenarioResultsCard } from "../components/scenario-results-card";
 import { TestPlanCard } from "../components/test-plan-card";
-import { useTestRun } from "../hooks/use-test-runs";
+import { useTestRun, useTestRunUpdates } from "../hooks/use-test-runs";
 
 export function TestRunDetailPage() {
   const { id } = useParams<{ id: string }>();
 
   const { data: run, isPending, isError, error, refetch } = useTestRun(id);
+  const currentScenario = useTestRunUpdates(id, run?.status);
 
   return (
     <Page
@@ -76,6 +77,7 @@ export function TestRunDetailPage() {
             runId={run.id}
             scenarios={run.scenarios}
             results={run.results}
+            currentScenario={currentScenario}
           />
         </Stack>
       )}

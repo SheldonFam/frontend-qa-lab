@@ -13,8 +13,17 @@ import { runRepository } from "../repositories/run.repository.js";
 import { generateScenarios } from "../utils/generate-scenarios.js";
 import { getScenarioRoutes } from "../utils/get-scenario-routes.js";
 
-import type { TestRun } from "../types/run.types.js";
+import type { RunUpdate, TestRun } from "../types/run.types.js";
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
+import { isRunFinished } from "../utils/run-status.js";
+
+import {
+  addCurrentScenarioStep,
+  clearCurrentScenario,
+  getCurrentScenario,
+  notifyRunChanged,
+  startCurrentScenario,
+} from "./live-run-updates.js";
 
 import { runAgentScenario } from "../../agent/runtime/agent-scenario-runner.js";
 import { analyzeFailure } from "../../analysis/failure-analysis.service.js";
@@ -73,6 +82,7 @@ export async function executeRun(
     status: "planning",
     startedAt: new Date().toISOString(),
   });
+  notifyRunChanged(runId);
 
   let browser: Browser | undefined;
 
@@ -96,6 +106,7 @@ export async function executeRun(
       testPlan,
       status: "running",
     });
+    notifyRunChanged(runId);
 
     // Step 3: Launch Browser
     browser = await launchBrowser();
@@ -107,6 +118,8 @@ export async function executeRun(
       // Map the global Test Plan to the current scenario
       const scenarioTestPlan = mapTestPlanToScenario(testPlan, scenario);
 
+      startCurrentScenario(runId, scenario.id);
+
       const result = await runAgentScenario(
         browser,
         configuration,
@@ -114,6 +127,9 @@ export async function executeRun(
         scenarioTestPlan,
         runId,
         agentClient,
+        (agentStep) => {
+          addCurrentScenarioStep(runId, agentStep);
+        },
       );
 
       runSignal.throwIfAborted();
@@ -130,6 +146,8 @@ export async function executeRun(
 
       // Step 5: Save scenario result and status
       runRepository.addScenarioResult(runId, result);
+      clearCurrentScenario(runId);
+      notifyRunChanged(runId);
     }
 
     // Step 6: Update Run status
@@ -137,6 +155,7 @@ export async function executeRun(
       status: "completed",
       completedAt: new Date().toISOString(),
     });
+    notifyRunChanged(runId);
   } catch (error: unknown) {
     if (signal?.aborted) {
       return;
@@ -151,9 +170,12 @@ export async function executeRun(
       completedAt: new Date().toISOString(),
       error: errorMessage,
     });
+    notifyRunChanged(runId);
 
     throw error;
   } finally {
+    clearCurrentScenario(runId);
+
     // Step 7: Close Browser
     if (browser) {
       await browser.close();
@@ -164,6 +186,21 @@ export async function executeRun(
 // Get one Run
 export function getRun(id: string): TestRun | undefined {
   return runRepository.findById(id);
+}
+
+export function getRunUpdate(id: string): RunUpdate | undefined {
+  const testRun = runRepository.findById(id);
+
+  if (!testRun) {
+    return undefined;
+  }
+
+  return {
+    run: testRun,
+    currentScenario: isRunFinished(testRun.status)
+      ? null
+      : getCurrentScenario(id),
+  };
 }
 
 // Get all Runs
@@ -182,6 +219,7 @@ export function cancelRun(testRun: TestRun): TestRun {
     status: "cancelled",
     completedAt,
   });
+  notifyRunChanged(testRun.id);
 
   return {
     ...testRun,

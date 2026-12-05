@@ -35,6 +35,7 @@ type AgentRuntimeOptions = {
   viewport: ViewportSize;
   language: string;
   allowedTools: string[];
+  onAgentStep?: (agentStep: AgentStep) => void;
 };
 
 type RunAgentInput = {
@@ -108,8 +109,10 @@ export async function createAgentRuntime(
       args: unknown,
     ): Promise<ToolResult<unknown>> => {
       const result = await executeTool(toolName, args);
+      const agentStep = buildAgentStep(toolName, args, result);
 
-      agentSteps.push(buildAgentStep(toolName, args, result));
+      agentSteps.push(agentStep);
+      options.onAgentStep?.(agentStep);
 
       return result;
     };

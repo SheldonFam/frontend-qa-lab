@@ -159,6 +159,32 @@ describe("runAgentScenario", () => {
     );
   });
 
+  it("should give the step callback to the agent runtime", async () => {
+    const runtime = createRuntime();
+    const onAgentStep = vi.fn();
+
+    runtime.runAgent.mockRejectedValue(new Error("Stop after the page opens"));
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      testPlan,
+      "run-1",
+      undefined,
+      onAgentStep,
+    );
+
+    expect(createAgentRuntime).toHaveBeenCalledWith(
+      browser,
+      expect.objectContaining({ onAgentStep }),
+    );
+  });
+
   it("should not take a screenshot when the page could not be opened", async () => {
     const runtime = createRuntime();
 

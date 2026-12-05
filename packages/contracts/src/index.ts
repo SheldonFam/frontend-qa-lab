@@ -137,6 +137,16 @@ export interface TestRun {
   error: string | null;
 }
 
+export interface CurrentScenario {
+  scenarioId: string;
+  agentSteps: AgentStep[];
+}
+
+export interface RunUpdate {
+  run: TestRun;
+  currentScenario: CurrentScenario | null;
+}
+
 export interface ApiSuccessResponse<T> {
   success: true;
   data: T;

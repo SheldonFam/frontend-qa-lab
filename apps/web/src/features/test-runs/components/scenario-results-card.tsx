@@ -2,14 +2,22 @@ import { Paper, Stack, Table, Title } from "@mantine/core";
 
 import { LanguageBadge } from "../../../components/language-badge";
 import { StatusBadge } from "../../../components/status-badge";
-import type { ApiScenarioResult, ApiTestScenario } from "../../../types/api";
+import type {
+  ApiCurrentScenario,
+  ApiScenarioResult,
+  ApiTestScenario,
+} from "../../../types/api";
 
+import { getRunningText } from "../utils/get-running-text";
+
+import { RunningScenario } from "./running-scenario";
 import { ScenarioDiagnostics } from "./scenario-diagnostics";
 
 interface ScenarioResultsCardProps {
   runId: string;
   scenarios: ApiTestScenario[];
   results: ApiScenarioResult[];
+  currentScenario: ApiCurrentScenario | null;
 }
 
 function getResultText(result: ApiScenarioResult | undefined): string {
@@ -28,7 +36,12 @@ export function ScenarioResultsCard({
   runId,
   scenarios,
   results,
+  currentScenario,
 }: ScenarioResultsCardProps) {
+  const runningScenario = scenarios.find(
+    (scenario) => scenario.id === currentScenario?.scenarioId,
+  );
+
   return (
     <Paper withBorder radius="md" p="lg">
       <Stack gap="md">
@@ -53,6 +66,7 @@ export function ScenarioResultsCard({
                 const result = results.find(
                   (item) => item.scenarioId === scenario.id,
                 );
+                const isRunning = scenario.id === runningScenario?.id;
 
                 return (
                   <Table.Tr key={scenario.id}>
@@ -65,16 +79,29 @@ export function ScenarioResultsCard({
                     <Table.Td>{scenario.viewport.name}</Table.Td>
 
                     <Table.Td>
-                      <StatusBadge status={scenario.status} />
+                      <StatusBadge
+                        status={isRunning ? "running" : scenario.status}
+                      />
                     </Table.Td>
 
-                    <Table.Td>{getResultText(result)}</Table.Td>
+                    <Table.Td>
+                      {isRunning && currentScenario
+                        ? getRunningText(currentScenario.agentSteps)
+                        : getResultText(result)}
+                    </Table.Td>
                   </Table.Tr>
                 );
               })}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+
+        {runningScenario && currentScenario && (
+          <RunningScenario
+            scenario={runningScenario}
+            agentSteps={currentScenario.agentSteps}
+          />
+        )}
 
         {results.length > 0 && (
           <ScenarioDiagnostics
