@@ -16,17 +16,32 @@ This page lists what is protected today, what is not protected yet, and what mus
 | Website text is treated as data, not instructions, and AI plans with injection-like text are blocked                                                      | Agent system prompt, `planner.service.ts`                               |
 | Each AI request stops after 60 seconds. The AI library retries a request that ran out of time twice, so one AI step can take up to about 3 minutes        | `utils/create-openai-client.ts`                                         |
 | A whole run stops after 60 minutes and is marked as failed. The limit is checked between steps, so the step that is running finishes first                | `runs/services/run.service.ts`                                          |
+| Sign-in with email and password exists, and sign-up is turned off, so only accounts made with the `create-admin` command can sign in                      | `auth/auth.ts`                                                          |
+| Passwords are stored as hashes, never as plain text                                                                                                       | Better Auth                                                             |
+| Sign-in is limited to 3 tries every 10 seconds per IP address                                                                                             | `auth/auth.ts`                                                          |
+| Sign-in requests are accepted only from the web app's address (`FRONTEND_URL`)                                                                            | `auth/auth.ts`                                                          |
 | API keys stay in `apps/api/.env`, which git ignores                                                                                                       | `.gitignore`                                                            |
 
 "Private address" means the IP ranges in `security/is-private-address.ts`, for example `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`.
 
 ## Local testing switch
 
-`ALLOW_PRIVATE_ADDRESSES` in `apps/api/.env` turns all of the checks above off.
+`ALLOW_PRIVATE_ADDRESSES` in `apps/api/.env` turns off the private address checks above. It does not change sign-in.
 
 - Default: `false` (checks on).
 - Set it to `true` only on your own computer, to test sites that run locally and to run the agent exam (its practice pages run on `127.0.0.1`).
 - Never set it to `true` on a deployed server.
+
+## Sign-in accounts
+
+Sign-up is turned off. To create your own account, add `BETTER_AUTH_SECRET` to `apps/api/.env` first (make one with `openssl rand -base64 32`), then run:
+
+```bash
+cd apps/api
+npx auth@1.7.29 create-admin --config src/auth/auth.ts --email you@example.com --name "Your Name"
+```
+
+The command asks for the password, so it is never saved in a file or in your terminal history. Use the same version as `better-auth` in `apps/api/package.json`.
 
 ## Known gaps (not protected yet)
 
@@ -34,11 +49,13 @@ This page lists what is protected today, what is not protected yet, and what mus
 2. **Redirects later in the test are not re-checked.** The redirect check runs once, after the first page load. If the agent clicks a link that redirects to a private address, only the first request of that click is checked.
 3. **A site name can change its address.** The check looks up a site's IP address, and the browser looks it up again a moment later. A site that answers with a public address the first time and a private address the second time can get through (this is called DNS rebinding).
 4. **WebSocket connections are not checked.** The request blocking does not cover them.
-5. **No login, no rate limit and no cap on waiting runs.** Anyone who can reach the API can start runs.
+5. **Runs are not protected yet.** Sign-in exists, but anyone who can reach the API can still start, see and cancel runs (planned next). There is also no cap on waiting runs.
+6. **The sign-in limit trusts the `X-Forwarded-For` header.** Better Auth reads the user's IP address from this header. Without a proxy in front of the API that sets it, a person can send a different value on each try and get around the limit.
 
 ## Before deploying for other people
 
 1. Run the browser on an isolated network that cannot reach private addresses at all. This is the only complete fix for gaps 1 to 4.
-2. Add login, a per-user rate limit and a cap on waiting runs.
-3. Consider an allowlist: only test websites the user owns or has permission to test.
-4. Keep `ALLOW_PRIVATE_ADDRESSES=false`.
+2. Protect runs with sign-in, and add a cap on waiting runs.
+3. Put the API behind a proxy that sets `X-Forwarded-For`, and tell Better Auth which proxy to trust (`advanced.ipAddress` in `auth/auth.ts`).
+4. Consider an allowlist: only test websites the user owns or has permission to test.
+5. Keep `ALLOW_PRIVATE_ADDRESSES=false`.
