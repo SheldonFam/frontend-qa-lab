@@ -29,6 +29,15 @@ import {
 import { env } from "../../../config/env.js";
 import { blockPrivateRequests } from "../../../security/block-private-requests.js";
 
+const UNCHANGED_PAGE_RESULT: ToolResult<unknown> = {
+  success: true,
+  data: {
+    unchanged: true,
+    message: "The page has not changed since your last inspect_page call.",
+  },
+  error: null,
+};
+
 type AgentRuntimeOptions = {
   runId: string;
   scenarioId: string;
@@ -103,6 +112,7 @@ export async function createAgentRuntime(
       });
 
     const agentSteps: AgentStep[] = [];
+    let lastPageInspection: string | null = null;
 
     const executeAgentTool = async (
       toolName: string,
@@ -113,6 +123,17 @@ export async function createAgentRuntime(
 
       agentSteps.push(agentStep);
       options.onAgentStep?.(agentStep);
+
+      if (toolName === "inspect_page" && result.success) {
+        const pageInspection = JSON.stringify(result.data);
+
+        // Every AI request sends the whole conversation again, so repeating an unchanged page wastes the AI usage limit
+        if (pageInspection === lastPageInspection) {
+          return UNCHANGED_PAGE_RESULT;
+        }
+
+        lastPageInspection = pageInspection;
+      }
 
       return result;
     };

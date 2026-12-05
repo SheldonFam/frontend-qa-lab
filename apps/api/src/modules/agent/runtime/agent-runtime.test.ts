@@ -2,11 +2,48 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Browser } from "playwright";
 
-import type { AgentClient } from "../clients/agent-client.js";
+import type { AgentClient, AgentMessage } from "../clients/agent-client.js";
 import { createMockAgentClient } from "../clients/mock-agent.client.js";
 
 import { launchBrowser } from "../../../browser/browser-manager.js";
 import { createAgentRuntime } from "./agent-runtime.js";
+
+function createInspectTwiceClient(
+  beforeSecondInspection: () => Promise<void> = async () => {},
+): AgentClient {
+  return {
+    async generateResponse({ messages }) {
+      const toolMessageCount = messages.filter(
+        (message) => message.role === "tool",
+      ).length;
+
+      if (toolMessageCount === 2) {
+        return { type: "final", message: "Done" };
+      }
+
+      if (toolMessageCount === 1) {
+        await beforeSecondInspection();
+      }
+
+      return {
+        type: "tool_calls",
+        toolCalls: [
+          {
+            id: `inspect-${toolMessageCount + 1}`,
+            name: "inspect_page",
+            arguments: {},
+          },
+        ],
+      };
+    },
+  };
+}
+
+function getToolResults(messages: AgentMessage[]): unknown[] {
+  return messages
+    .filter((message) => message.role === "tool")
+    .map((message) => JSON.parse(message.content) as unknown);
+}
 
 describe("Agent Runtime", () => {
   let browser: Browser;
@@ -356,6 +393,120 @@ describe("Agent Runtime", () => {
         runtime.agentSteps.map((agentStep) => [agentStep]),
       );
       expect(onAgentStep).toHaveBeenCalledTimes(2);
+    } finally {
+      await runtime.close();
+    }
+  });
+
+  it("should answer briefly when the agent inspects a page that has not changed", async () => {
+    const runtime = await createAgentRuntime(browser, {
+      runId: "run-9",
+      scenarioId: "scenario-9",
+      viewport: {
+        width: 1280,
+        height: 720,
+      },
+      language: "en",
+      allowedTools: ["inspect_page"],
+    });
+
+    try {
+      await runtime.page.setContent("<title>Same Page</title><h1>Same</h1>");
+
+      const result = await runtime.runAgent({
+        client: createInspectTwiceClient(),
+        messages: [{ role: "user", content: "Inspect the page twice." }],
+        maxSteps: 5,
+      });
+
+      const [firstResult, secondResult] = getToolResults(result.messages);
+
+      expect(firstResult).toMatchObject({
+        success: true,
+        data: { title: "Same Page" },
+      });
+      expect(secondResult).toEqual({
+        success: true,
+        data: {
+          unchanged: true,
+          message:
+            "The page has not changed since your last inspect_page call.",
+        },
+        error: null,
+      });
+      expect(runtime.agentSteps).toHaveLength(2);
+    } finally {
+      await runtime.close();
+    }
+  });
+
+  it("should send the whole page again after it changes", async () => {
+    const runtime = await createAgentRuntime(browser, {
+      runId: "run-10",
+      scenarioId: "scenario-10",
+      viewport: {
+        width: 1280,
+        height: 720,
+      },
+      language: "en",
+      allowedTools: ["inspect_page"],
+    });
+
+    try {
+      await runtime.page.setContent("<title>First Page</title><h1>First</h1>");
+
+      const result = await runtime.runAgent({
+        client: createInspectTwiceClient(async () => {
+          await runtime.page.setContent(
+            "<title>Second Page</title><h1>Second</h1>",
+          );
+        }),
+        messages: [{ role: "user", content: "Inspect the page twice." }],
+        maxSteps: 5,
+      });
+
+      const toolResults = getToolResults(result.messages);
+
+      expect(toolResults[1]).toMatchObject({
+        success: true,
+        data: { title: "Second Page" },
+      });
+    } finally {
+      await runtime.close();
+    }
+  });
+
+  it("should still give the whole page to direct tool calls after the agent inspected it", async () => {
+    const runtime = await createAgentRuntime(browser, {
+      runId: "run-11",
+      scenarioId: "scenario-11",
+      viewport: {
+        width: 1280,
+        height: 720,
+      },
+      language: "en",
+      allowedTools: ["inspect_page"],
+    });
+
+    try {
+      await runtime.page.setContent("<title>Final Page</title><h1>Final</h1>");
+
+      await runtime.runAgent({
+        client: createMockAgentClient(),
+        messages: [{ role: "user", content: "Inspect the page." }],
+        maxSteps: 5,
+      });
+
+      expect(runtime.agentSteps.map((agentStep) => agentStep.tool)).toEqual([
+        "inspect_page",
+      ]);
+
+      const directResult = await runtime.executeTool("inspect_page", {});
+
+      expect(directResult).toMatchObject({
+        success: true,
+        data: { title: "Final Page" },
+      });
     } finally {
       await runtime.close();
     }
