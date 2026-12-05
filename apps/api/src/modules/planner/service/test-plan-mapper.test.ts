@@ -57,37 +57,73 @@ const scenario: TestScenario = {
   status: "pending",
 };
 
+const TARGET_URL = "https://example.com";
+const RUN_ROUTES = ["/login", "/dashboard"];
+
+function createNavigatePlan(targets: string[]) {
+  return testPlanSchema.parse({
+    id: "plan-2",
+    name: "Navigation plan",
+    description: "Plan with navigate steps",
+    steps: targets.map((target, index) => ({
+      id: `navigate-${index + 1}`,
+      action: "navigate",
+      target,
+    })),
+  });
+}
+
 describe("mapTestPlanToScenario", () => {
   it("should include global steps", () => {
-    const result = mapTestPlanToScenario(testPlan, {
-      ...scenario,
-      route: "/dashboard",
-      language: "ms",
-    });
+    const result = mapTestPlanToScenario(
+      testPlan,
+      {
+        ...scenario,
+        route: "/dashboard",
+        language: "ms",
+      },
+      TARGET_URL,
+      RUN_ROUTES,
+    );
 
     expect(result.steps.map((step) => step.id)).toEqual(["step-1"]);
   });
 
   it("should include steps matching the route", () => {
-    const result = mapTestPlanToScenario(testPlan, {
-      ...scenario,
-      language: "ms",
-    });
+    const result = mapTestPlanToScenario(
+      testPlan,
+      {
+        ...scenario,
+        language: "ms",
+      },
+      TARGET_URL,
+      RUN_ROUTES,
+    );
 
     expect(result.steps.map((step) => step.id)).toEqual(["step-1", "step-2"]);
   });
 
   it("should include steps matching the language", () => {
-    const result = mapTestPlanToScenario(testPlan, {
-      ...scenario,
-      route: "/dashboard",
-    });
+    const result = mapTestPlanToScenario(
+      testPlan,
+      {
+        ...scenario,
+        route: "/dashboard",
+      },
+      TARGET_URL,
+      RUN_ROUTES,
+    );
 
     expect(result.steps.map((step) => step.id)).toEqual(["step-1", "step-3"]);
   });
 
   it("should require both route and language to match", () => {
-    const result = mapTestPlanToScenario(testPlan, scenario);
+    const result = mapTestPlanToScenario(
+      testPlan,
+      scenario,
+      TARGET_URL,
+      RUN_ROUTES,
+    );
 
     expect(result.steps.map((step) => step.id)).toEqual([
       "step-1",
@@ -98,10 +134,66 @@ describe("mapTestPlanToScenario", () => {
   });
 
   it("should preserve the original test plan metadata", () => {
-    const result = mapTestPlanToScenario(testPlan, scenario);
+    const result = mapTestPlanToScenario(
+      testPlan,
+      scenario,
+      TARGET_URL,
+      RUN_ROUTES,
+    );
 
     expect(result.id).toBe(testPlan.id);
     expect(result.name).toBe(testPlan.name);
     expect(result.description).toBe(testPlan.description);
+  });
+
+  it("should drop navigate steps to the routes of the run", () => {
+    const navigatePlan = createNavigatePlan([
+      "/dashboard",
+      "/login",
+      "https://example.com/dashboard",
+    ]);
+
+    const result = mapTestPlanToScenario(
+      navigatePlan,
+      scenario,
+      TARGET_URL,
+      RUN_ROUTES,
+    );
+
+    expect(result.steps).toEqual([]);
+  });
+
+  it("should keep navigate steps to pages that are not routes of the run, or that are not real addresses", () => {
+    const navigatePlan = createNavigatePlan([
+      "/help",
+      "https://other-site.example/dashboard",
+      "http://[not-an-address",
+    ]);
+
+    const result = mapTestPlanToScenario(
+      navigatePlan,
+      scenario,
+      TARGET_URL,
+      RUN_ROUTES,
+    );
+
+    expect(result.steps.map((step) => step.id)).toEqual([
+      "navigate-1",
+      "navigate-2",
+      "navigate-3",
+    ]);
+  });
+
+  it("should compare the whole route, including the part after the question mark", () => {
+    const navigatePlan = createNavigatePlan(["/?lang=ms", "/?lang=fr"]);
+
+    const result = mapTestPlanToScenario(
+      navigatePlan,
+      { ...scenario, route: "/?lang=en" },
+      TARGET_URL,
+      ["/?lang=en", "/?lang=ms"],
+    );
+
+    expect(result.steps.map((step) => step.id)).toEqual(["navigate-2"]);
   });
 });

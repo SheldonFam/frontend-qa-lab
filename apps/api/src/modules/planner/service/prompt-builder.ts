@@ -79,7 +79,10 @@ Rules:
 
 13. Do not generate an empty scope object.
 
-14. Return only a structured test plan matching the expected schema.
+14. Each scenario opens its own route before its steps run.
+    Do not add navigate steps to the configured routes.
+
+15. Return only a structured test plan matching the expected schema.
 `;
 
   const serializedInput = escapeAngleBrackets(

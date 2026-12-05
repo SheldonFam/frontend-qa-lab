@@ -62,6 +62,10 @@ describe("buildPlannerPrompt", () => {
     );
 
     expect(result.systemPrompt).toContain("Do not execute browser actions");
+
+    expect(result.systemPrompt).toContain(
+      "Do not add navigate steps to the configured routes",
+    );
   });
 });
 
