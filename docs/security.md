@@ -20,7 +20,7 @@ This page lists what is protected today, what is not protected yet, and what mus
 | Passwords are stored as hashes, never as plain text                                                                                                       | Better Auth                                                             |
 | Sign-in is limited to 3 tries every 10 seconds per IP address                                                                                             | `auth/auth.ts`                                                          |
 | Sign-in requests are accepted only from the web app's address (`FRONTEND_URL`)                                                                            | `auth/auth.ts`                                                          |
-| Runs need sign-in: listing, starting, viewing and cancelling runs, and screenshots. The health check and sign-in routes stay open                         | `middleware/require-sign-in.ts`                                         |
+| Runs need sign-in: listing, starting, viewing, following live and cancelling runs, and screenshots. The health check and sign-in routes stay open | `middleware/require-sign-in.ts`                                         |
 | API keys stay in `apps/api/.env`, which git ignores                                                                                                       | `.gitignore`                                                            |
 
 "Private address" means the IP ranges in `security/is-private-address.ts`, for example `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7` and `fe80::/10`.
@@ -61,3 +61,4 @@ The command asks for the password, so it is never saved in a file or in your ter
 4. Consider an allowlist: only test websites the user owns or has permission to test.
 5. Keep `ALLOW_PRIVATE_ADDRESSES=false`.
 6. Serve the web app and the API from the same site. The sign-in cookie uses `SameSite=Lax`, so the browser does not send it to an API on a different site. If they must be on different sites, follow the Cookies guide in the Better Auth docs.
+7. Live updates (`GET /runs/:id/events`) keep a connection open while a run is going. Serve the API over HTTP/2, because over HTTP/1.1 a browser allows only 6 of these connections per site. If a proxy closes quiet connections, make the API send a comment line (starting with `:`) every 15 seconds or so.

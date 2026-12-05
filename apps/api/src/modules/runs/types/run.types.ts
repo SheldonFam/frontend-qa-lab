@@ -1,1 +1,6 @@
-export type { RunStatus, TestRun } from "@frontend-qa-lab/contracts";
+export type {
+  CurrentScenario,
+  RunStatus,
+  RunUpdate,
+  TestRun,
+} from "@frontend-qa-lab/contracts";

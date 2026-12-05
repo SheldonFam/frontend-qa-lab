@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Browser } from "playwright";
 
@@ -311,6 +311,51 @@ describe("Agent Runtime", () => {
           error: null,
         },
       ]);
+    } finally {
+      await runtime.close();
+    }
+  });
+
+  it("should send each step to onAgentStep while the agent runs", async () => {
+    const onAgentStep = vi.fn();
+    const runtime = await createAgentRuntime(browser, {
+      runId: "run-8",
+      scenarioId: "scenario-8",
+      viewport: {
+        width: 1280,
+        height: 720,
+      },
+      language: "en",
+      allowedTools: ["inspect_page", "assert_visible"],
+      onAgentStep,
+    });
+
+    try {
+      await runtime.page.setContent(`
+        <html>
+          <body>
+            <button>Login</button>
+          </body>
+        </html>
+      `);
+
+      await runtime.runAgent({
+        client: createMockAgentClient(),
+        messages: [
+          {
+            role: "user",
+            content: "Inspect the page and check whether Login is visible.",
+          },
+        ],
+        maxSteps: 5,
+      });
+
+      await runtime.executeTool("inspect_page", {});
+
+      expect(onAgentStep.mock.calls).toEqual(
+        runtime.agentSteps.map((agentStep) => [agentStep]),
+      );
+      expect(onAgentStep).toHaveBeenCalledTimes(2);
     } finally {
       await runtime.close();
     }
