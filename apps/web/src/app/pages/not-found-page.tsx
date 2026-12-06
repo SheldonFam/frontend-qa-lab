@@ -21,8 +21,8 @@ export function NotFoundPage() {
           The page you are looking for does not exist.
         </Text>
 
-        <Button component={Link} to="/dashboard">
-          Back to Dashboard
+        <Button component={Link} to="/test-runs">
+          Back to Test Runs
         </Button>
       </Stack>
     </Center>

@@ -50,7 +50,7 @@ export function SignInPage() {
   }
 
   if (session) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/test-runs" replace />;
   }
 
   async function handleSubmit(values: SignInFormValues) {
@@ -68,7 +68,7 @@ export function SignInPage() {
         return;
       }
 
-      navigate("/dashboard", { replace: true });
+      navigate("/test-runs", { replace: true });
     } catch {
       setErrorMessage(
         "Cannot reach the server. Check that the API is running.",
