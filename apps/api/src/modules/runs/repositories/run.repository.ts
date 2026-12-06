@@ -1,15 +1,18 @@
 import { and, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 
 import { database } from "../../../database/database.js";
 import { runs, scenarios } from "../../../database/schema.js";
 
 import { UNFINISHED_RUN_STATUSES } from "../utils/run-status.js";
 
-import type { TestRun } from "../types/run.types.js";
+import type { RerunSource, TestRun } from "../types/run.types.js";
 import type { ScenarioResult, TestScenario } from "../types/scenario.types.js";
 
 type RunRow = typeof runs.$inferSelect;
 type ScenarioRow = typeof scenarios.$inferSelect;
+
+const sourceRuns = alias(runs, "source_runs");
 
 function toRunRow(testRun: TestRun): RunRow {
   return {
@@ -22,6 +25,8 @@ function toRunRow(testRun: TestRun): RunRow {
     startedAt: testRun.startedAt,
     completedAt: testRun.completedAt,
     testPlan: testRun.testPlan,
+    rerunOfRunId: testRun.rerunOf?.runId ?? null,
+    rerunScope: testRun.rerunOf?.scope ?? null,
   };
 }
 
@@ -44,7 +49,26 @@ function toScenarioRow(
   };
 }
 
-function toTestRun(runRow: RunRow, scenarioRows: ScenarioRow[]): TestRun {
+function toRerunSource(
+  runRow: RunRow,
+  sourceCreatedAt: string | null,
+): RerunSource | null {
+  if (!runRow.rerunOfRunId || !runRow.rerunScope || !sourceCreatedAt) {
+    return null;
+  }
+
+  return {
+    runId: runRow.rerunOfRunId,
+    createdAt: sourceCreatedAt,
+    scope: runRow.rerunScope,
+  };
+}
+
+function toTestRun(
+  runRow: RunRow,
+  scenarioRows: ScenarioRow[],
+  sourceCreatedAt: string | null,
+): TestRun {
   const testScenarios: TestScenario[] = [];
   const results: ScenarioResult[] = [];
 
@@ -82,7 +106,16 @@ function toTestRun(runRow: RunRow, scenarioRows: ScenarioRow[]): TestRun {
     requirements: runRow.requirements,
     testPlan: runRow.testPlan,
     error: runRow.error,
+    rerunOf: toRerunSource(runRow, sourceCreatedAt),
   };
+}
+
+// A re-run shows when its source run was made, so read that run's date with a self-join
+function selectRunsWithSourceDate() {
+  return database
+    .select({ run: runs, sourceCreatedAt: sourceRuns.createdAt })
+    .from(runs)
+    .leftJoin(sourceRuns, eq(sourceRuns.id, runs.rerunOfRunId));
 }
 
 function findScenarioRows(runId: string): ScenarioRow[] {
@@ -111,20 +144,20 @@ export const runRepository = {
   },
 
   findById(id: string): TestRun | undefined {
-    const runRow = database.select().from(runs).where(eq(runs.id, id)).get();
+    const row = selectRunsWithSourceDate().where(eq(runs.id, id)).get();
 
-    if (!runRow) {
+    if (!row) {
       return undefined;
     }
 
-    return toTestRun(runRow, findScenarioRows(id));
+    return toTestRun(row.run, findScenarioRows(id), row.sourceCreatedAt);
   },
 
   findAll(): TestRun[] {
-    const runRows = database.select().from(runs).orderBy(runs.createdAt).all();
+    const rows = selectRunsWithSourceDate().orderBy(runs.createdAt).all();
 
-    return runRows.map((runRow) =>
-      toTestRun(runRow, findScenarioRows(runRow.id)),
+    return rows.map((row) =>
+      toTestRun(row.run, findScenarioRows(row.run.id), row.sourceCreatedAt),
     );
   },
 

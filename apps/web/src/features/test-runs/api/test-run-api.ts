@@ -1,6 +1,8 @@
 import type {
   ApiCreateTestRunInput,
   ApiErrorResponse,
+  ApiRerunInput,
+  ApiRerunScope,
   ApiSuccessResponse,
   ApiTestRun,
 } from "../../../types/api";
@@ -71,6 +73,26 @@ export function getTestRun(runId: string): Promise<ApiTestRun> {
 export function cancelTestRun(runId: string): Promise<ApiTestRun> {
   return request<ApiTestRun>(`/runs/${encodeURIComponent(runId)}/cancel`, {
     method: "POST",
+  });
+}
+
+export interface RerunTestRunVariables {
+  runId: string;
+  scope: ApiRerunScope;
+}
+
+export function rerunTestRun({
+  runId,
+  scope,
+}: RerunTestRunVariables): Promise<ApiTestRun> {
+  const input: ApiRerunInput = { scope };
+
+  return request<ApiTestRun>(`/runs/${encodeURIComponent(runId)}/rerun`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
   });
 }
 

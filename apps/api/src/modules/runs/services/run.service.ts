@@ -7,13 +7,17 @@ import type { AgentClient } from "../../agent/clients/agent-client.js";
 
 import { generateTestPlan } from "../../planner/service/planner.service.js";
 import { getPlannerClient } from "../../planner/clients/planner-client.js";
-import { mapTestPlanToScenario } from "../../planner/service/test-plan-mapper.js";
+import {
+  mapTestPlanToScenario,
+  removeNavigationToRunRoutes,
+} from "../../planner/service/test-plan-mapper.js";
+import type { TestPlan } from "../../planner/schemas/test-plan.schema.js";
 
 import { runRepository } from "../repositories/run.repository.js";
 import { generateScenarios } from "../utils/generate-scenarios.js";
 import { getScenarioRoutes } from "../utils/get-scenario-routes.js";
 
-import type { RunUpdate, TestRun } from "../types/run.types.js";
+import type { RerunScope, RunUpdate, TestRun } from "../types/run.types.js";
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
 import { isRunFinished } from "../utils/run-status.js";
 
@@ -56,6 +60,58 @@ export function createRun(input: CreateRunInput): TestRun {
     requirements,
     testPlan: null,
     error: null,
+    rerunOf: null,
+  };
+
+  return runRepository.create(testRun);
+}
+
+function getRerunTestPlan(
+  sourceRun: TestRun,
+  scope: RerunScope,
+): TestPlan | null {
+  if (scope === "all" || !sourceRun.testPlan) {
+    return null;
+  }
+
+  // Same checks for a fair before and after, minus steps to the source run's routes, which the source run never ran
+  return removeNavigationToRunRoutes(
+    sourceRun.testPlan,
+    sourceRun.targetUrl,
+    getScenarioRoutes(sourceRun.scenarios),
+  );
+}
+
+// Create a new Run from a finished Run
+export function createRerun(sourceRun: TestRun, scope: RerunScope): TestRun {
+  const sourceScenarios =
+    scope === "failed"
+      ? sourceRun.scenarios.filter((scenario) => scenario.status === "failed")
+      : sourceRun.scenarios;
+
+  const testRun: TestRun = {
+    id: randomUUID(),
+    targetUrl: sourceRun.targetUrl,
+    status: "queued",
+    createdAt: new Date().toISOString(),
+    startedAt: null,
+    completedAt: null,
+    scenarios: sourceScenarios.map((scenario) => ({
+      id: randomUUID(),
+      language: scenario.language,
+      route: scenario.route,
+      viewport: scenario.viewport,
+      status: "pending",
+    })),
+    results: [],
+    requirements: sourceRun.requirements,
+    testPlan: getRerunTestPlan(sourceRun, scope),
+    error: null,
+    rerunOf: {
+      runId: sourceRun.id,
+      createdAt: sourceRun.createdAt,
+      scope,
+    },
   };
 
   return runRepository.create(testRun);
@@ -89,17 +145,19 @@ export async function executeRun(
   const runRoutes = getScenarioRoutes(run.scenarios);
 
   try {
-    // Step 1: Generate Global Test Plan
-    const testPlan = await generateTestPlan(
-      {
-        targetUrl: configuration.targetUrl,
-        languages: configuration.languages,
-        routes: runRoutes,
-        viewports: configuration.viewports,
-        requirements,
-      },
-      getPlannerClient(),
-    );
+    // Step 1: Use the saved plan (a re-run of failed scenarios) or generate a Global Test Plan
+    const testPlan =
+      run.testPlan ??
+      (await generateTestPlan(
+        {
+          targetUrl: configuration.targetUrl,
+          languages: configuration.languages,
+          routes: runRoutes,
+          viewports: configuration.viewports,
+          requirements,
+        },
+        getPlannerClient(),
+      ));
 
     runSignal.throwIfAborted();
 

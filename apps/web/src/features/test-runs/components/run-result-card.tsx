@@ -1,10 +1,14 @@
-import { Paper, Progress, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Paper, Progress, Stack, Text, Title } from "@mantine/core";
+import { Link } from "react-router";
 
 import type { ApiTestRun } from "../../../types/api";
+import { formatDate } from "../utils/format-date";
 import { getRunOutcome, type RunOutcomeStatus } from "../utils/get-run-outcome";
 import { getRunVerdict } from "../utils/get-run-verdict";
 import { getScenarioCounts } from "../utils/get-scenario-counts";
 import { isRunFinished } from "../utils/is-run-finished";
+
+import { RerunButtons } from "./rerun-buttons";
 
 const verdictColors: Partial<Record<RunOutcomeStatus, string>> = {
   passed: "green",
@@ -39,6 +43,19 @@ export function RunResultCard({ run }: RunResultCardProps) {
         <Title order={2} size="h3">
           Result
         </Title>
+
+        {run.rerunOf && (
+          <Text size="sm" c="dimmed">
+            Re-run of the{" "}
+            <Anchor component={Link} to={`/test-runs/${run.rerunOf.runId}`}>
+              run from {formatDate(run.rerunOf.createdAt)}
+            </Anchor>
+            {" · "}
+            {run.rerunOf.scope === "failed"
+              ? "failed scenarios only"
+              : "all scenarios"}
+          </Text>
+        )}
 
         <Text fz="xl" fw={700} c={verdictColors[outcome.status]}>
           {getRunVerdict(run.status, counts)}
@@ -76,6 +93,8 @@ export function RunResultCard({ run }: RunResultCardProps) {
         {run.status === "failed" && run.error && (
           <Text size="sm">Reason: {run.error}</Text>
         )}
+
+        {isFinished && <RerunButtons run={run} />}
       </Stack>
     </Paper>
   );

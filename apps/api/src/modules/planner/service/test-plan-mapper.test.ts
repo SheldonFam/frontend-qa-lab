@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { mapTestPlanToScenario } from "./test-plan-mapper.js";
+import {
+  mapTestPlanToScenario,
+  removeNavigationToRunRoutes,
+} from "./test-plan-mapper.js";
 import { testPlanSchema } from "../schemas/test-plan.schema.js";
 
 import type { TestScenario } from "../../runs/types/scenario.types.js";
@@ -195,5 +198,78 @@ describe("mapTestPlanToScenario", () => {
     );
 
     expect(result.steps.map((step) => step.id)).toEqual(["navigate-2"]);
+  });
+});
+
+describe("removeNavigationToRunRoutes", () => {
+  const planWithNavigation = testPlanSchema.parse({
+    ...testPlan,
+    steps: [
+      ...testPlan.steps,
+      { id: "step-5", action: "navigate", target: "/dashboard" },
+      { id: "step-6", action: "navigate", target: "/help" },
+    ],
+  });
+
+  const stepsInFirstRun = mapTestPlanToScenario(
+    planWithNavigation,
+    scenario,
+    TARGET_URL,
+    RUN_ROUTES,
+  ).steps;
+
+  it("should remove only the navigate steps to the routes of the run", () => {
+    const navigatePlan = createNavigatePlan(["/dashboard", "/help", "/login"]);
+
+    const result = removeNavigationToRunRoutes(
+      navigatePlan,
+      TARGET_URL,
+      RUN_ROUTES,
+    );
+
+    expect(result.steps.map((step) => step.id)).toEqual(["navigate-2"]);
+    expect(result.name).toBe(navigatePlan.name);
+  });
+
+  it("should give a scenario the same steps when it runs again on its own", () => {
+    const planForRerun = removeNavigationToRunRoutes(
+      planWithNavigation,
+      TARGET_URL,
+      RUN_ROUTES,
+    );
+
+    const stepsInRerun = mapTestPlanToScenario(
+      planForRerun,
+      scenario,
+      TARGET_URL,
+      [scenario.route],
+    ).steps;
+
+    expect(stepsInRerun).toEqual(stepsInFirstRun);
+    expect(stepsInRerun.map((step) => step.id)).not.toContain("step-5");
+  });
+
+  it("should give a scenario the same steps when a re-run is run again", () => {
+    const planForRerun = removeNavigationToRunRoutes(
+      planWithNavigation,
+      TARGET_URL,
+      RUN_ROUTES,
+    );
+
+    // A re-run only knows its own routes, so this second removal uses fewer routes than the first run had
+    const planForSecondRerun = removeNavigationToRunRoutes(
+      planForRerun,
+      TARGET_URL,
+      [scenario.route],
+    );
+
+    const stepsInSecondRerun = mapTestPlanToScenario(
+      planForSecondRerun,
+      scenario,
+      TARGET_URL,
+      [scenario.route],
+    ).steps;
+
+    expect(stepsInSecondRerun).toEqual(stepsInFirstRun);
   });
 });

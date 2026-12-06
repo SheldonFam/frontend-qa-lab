@@ -32,6 +32,7 @@ function createTestRun(id: string, scenarios: TestScenario[]): TestRun {
     requirements: "Test website functionality",
     testPlan: null,
     error: null,
+    rerunOf: null,
   };
 }
 
@@ -94,6 +95,49 @@ describe("runRepository", () => {
     runRepository.create(testRun);
 
     expect(runRepository.findById("run-001")).toEqual(testRun);
+  });
+
+  it("should save a re-run and read back the run it came from, with that run's date", () => {
+    const sourceRun = createTestRun("run-001", [
+      createScenario("scenario-001"),
+    ]);
+
+    const rerun: TestRun = {
+      ...createTestRun("run-002", [createScenario("scenario-002")]),
+      createdAt: "2026-11-22T08:00:00.000Z",
+      rerunOf: {
+        runId: "run-001",
+        createdAt: sourceRun.createdAt,
+        scope: "failed",
+      },
+    };
+
+    runRepository.create(sourceRun);
+    runRepository.create(rerun);
+
+    expect(runRepository.findById("run-002")).toEqual(rerun);
+    expect(runRepository.findAll().map((run) => run.rerunOf)).toEqual([
+      null,
+      rerun.rerunOf,
+    ]);
+  });
+
+  it("should remove a run and its re-run together", () => {
+    runRepository.create(
+      createTestRun("run-001", [createScenario("scenario-001")]),
+    );
+    runRepository.create({
+      ...createTestRun("run-002", [createScenario("scenario-002")]),
+      rerunOf: {
+        runId: "run-001",
+        createdAt: "2026-11-21T08:00:00.000Z",
+        scope: "all",
+      },
+    });
+
+    runRepository.clear();
+
+    expect(runRepository.findAll()).toEqual([]);
   });
 
   it("should return undefined when the run does not exist", () => {
