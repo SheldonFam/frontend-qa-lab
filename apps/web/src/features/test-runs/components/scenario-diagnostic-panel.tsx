@@ -31,7 +31,12 @@ function DiagnosticList({ title, items }: DiagnosticListProps) {
       {items.length > 0 ? (
         <Stack gap={4}>
           {items.map((item, index) => (
-            <Code block key={`${title}-${index}`}>
+            // Wrap long URLs and messages so small screens don't need sideways scrolling
+            <Code
+              block
+              key={`${title}-${index}`}
+              style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+            >
               {item}
             </Code>
           ))}
@@ -78,7 +83,11 @@ export function ScenarioDiagnosticPanel({
                 Technical details
               </Text>
 
-              <Code block mt={4}>
+              <Code
+                block
+                mt={4}
+                style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+              >
                 {friendlyError.technicalDetails}
               </Code>
             </Box>
@@ -148,10 +157,7 @@ export function ScenarioDiagnosticPanel({
               p="sm"
             >
               <Stack gap={4}>
-                <Badge
-                  color={assertion.passed ? "green" : "red"}
-                  variant="light"
-                >
+                <Badge color={assertion.passed ? "green" : "red"} variant="dot">
                   {assertion.passed ? "Passed" : "Failed"}
                 </Badge>
 

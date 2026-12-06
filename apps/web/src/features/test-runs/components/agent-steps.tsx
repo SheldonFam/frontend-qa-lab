@@ -36,7 +36,7 @@ export function AgentSteps({ steps, summary }: AgentStepsProps) {
                       {index + 1}. {step.tool}
                     </Text>
 
-                    <Badge color={outcome.color} variant="light">
+                    <Badge color={outcome.color} variant="dot">
                       {outcome.label}
                     </Badge>
                   </Group>
