@@ -14,6 +14,7 @@ import { StatusBadge } from "../../../components/status-badge";
 import type { TestRun } from "../types/test-run";
 import { formatDate } from "../utils/format-date";
 import { formatDuration } from "../utils/format-duration";
+import { isRunFinished } from "../utils/is-run-finished";
 import { Link } from "react-router";
 
 interface TestRunTableProps {
@@ -33,11 +34,26 @@ export function TestRunTable({ testRuns }: TestRunTableProps) {
   const rows = testRuns.map((testRun) => {
     const completedScenarios =
       testRun.passedScenarios + testRun.failedScenarios;
+    const notRunScenarios = testRun.totalScenarios - completedScenarios;
+    const isFinished = isRunFinished(testRun.status);
 
     const progress =
       testRun.totalScenarios > 0
         ? (completedScenarios / testRun.totalScenarios) * 100
         : 0;
+    const passedShare =
+      testRun.totalScenarios > 0
+        ? (testRun.passedScenarios / testRun.totalScenarios) * 100
+        : 0;
+    const failedShare =
+      testRun.totalScenarios > 0
+        ? (testRun.failedScenarios / testRun.totalScenarios) * 100
+        : 0;
+
+    const finishedDetails = [
+      testRun.failedScenarios > 0 && `${testRun.failedScenarios} failed`,
+      notRunScenarios > 0 && `${notRunScenarios} not run`,
+    ].filter(Boolean);
 
     return (
       <Table.Tr key={testRun.id}>
@@ -61,33 +77,68 @@ export function TestRunTable({ testRuns }: TestRunTableProps) {
 
         {/* Status */}
         <Table.Td>
-          <StatusBadge status={testRun.status} />
+          <StatusBadge
+            status={testRun.outcome.status}
+            label={testRun.outcome.label}
+          />
         </Table.Td>
 
         {/* Scenarios */}
         <Table.Td>
           <Stack gap={6} miw={160}>
-            <Group justify="space-between" gap="xs">
-              <Text size="sm" fw={500}>
-                {completedScenarios} / {testRun.totalScenarios}
-              </Text>
+            {isFinished ? (
+              <>
+                <Text size="sm" fw={500}>
+                  {testRun.passedScenarios} / {testRun.totalScenarios} passed
+                </Text>
 
+                {/* The text next to the bar gives the same numbers, so screen readers skip the bar */}
+                <Progress.Root size="xs" radius="xl" aria-hidden>
+                  <Progress.Section
+                    value={passedShare}
+                    color="green"
+                    withAria={false}
+                  />
+                  <Progress.Section
+                    value={failedShare}
+                    color="red"
+                    withAria={false}
+                  />
+                </Progress.Root>
+              </>
+            ) : (
+              <>
+                <Group justify="space-between" gap="xs">
+                  <Text size="sm" fw={500}>
+                    {completedScenarios} / {testRun.totalScenarios}
+                  </Text>
+
+                  <Text size="xs" c="dimmed">
+                    {Math.round(progress)}%
+                  </Text>
+                </Group>
+
+                <Progress
+                  value={progress}
+                  size="xs"
+                  radius="xl"
+                  aria-label="Scenario progress"
+                />
+              </>
+            )}
+
+            {isFinished ? (
+              finishedDetails.length > 0 && (
+                <Text size="xs" c="dimmed">
+                  {finishedDetails.join(" · ")}
+                </Text>
+              )
+            ) : (
               <Text size="xs" c="dimmed">
-                {Math.round(progress)}%
+                {testRun.passedScenarios} passed · {testRun.failedScenarios}{" "}
+                failed
               </Text>
-            </Group>
-
-            <Progress
-              value={progress}
-              size="xs"
-              radius="xl"
-              aria-label="Scenario progress"
-            />
-
-            <Text size="xs" c="dimmed">
-              {testRun.passedScenarios} passed · {testRun.failedScenarios}{" "}
-              failed
-            </Text>
+            )}
           </Stack>
         </Table.Td>
 

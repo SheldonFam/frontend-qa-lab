@@ -12,12 +12,11 @@ interface TestRunFilterProps {
 
 const filterChips: { label: string; value: TestRunStatusFilter }[] = [
   { label: "All", value: "all" },
-  { label: "Queued", value: "queued" },
-  { label: "Planning", value: "planning" },
-  { label: "Running", value: "running" },
-  { label: "Completed", value: "completed" },
-  { label: "Failed", value: "failed" },
+  { label: "Passed", value: "passed" },
+  { label: "With failures", value: "has_failures" },
+  { label: "Couldn't run", value: "could_not_run" },
   { label: "Cancelled", value: "cancelled" },
+  { label: "In progress", value: "in_progress" },
 ];
 
 export function TestRunFilter({

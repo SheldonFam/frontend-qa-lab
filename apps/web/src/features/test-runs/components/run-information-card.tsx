@@ -2,6 +2,7 @@ import { Group, Paper, Stack, Text, Title } from "@mantine/core";
 
 import { StatusBadge } from "../../../components/status-badge";
 import type { ApiTestRun } from "../../../types/api";
+import { getRunOutcome } from "../utils/get-run-outcome";
 import { getScenarioCounts } from "../utils/get-scenario-counts";
 
 interface RunInformationCardProps {
@@ -10,6 +11,7 @@ interface RunInformationCardProps {
 
 export function RunInformationCard({ run }: RunInformationCardProps) {
   const counts = getScenarioCounts(run.scenarios);
+  const outcome = getRunOutcome(run.status, counts);
 
   return (
     <Paper withBorder radius="md" p="lg">
@@ -24,7 +26,7 @@ export function RunInformationCard({ run }: RunInformationCardProps) {
 
         <Group gap="xs">
           <Text size="sm">Status:</Text>
-          <StatusBadge status={run.status} />
+          <StatusBadge status={outcome.status} label={outcome.label} />
         </Group>
 
         {run.error && (

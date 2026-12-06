@@ -4,20 +4,29 @@ import { LanguageBadge } from "../../../components/language-badge";
 import { StatusBadge } from "../../../components/status-badge";
 import type {
   ApiCurrentScenario,
+  ApiRunStatus,
   ApiScenarioResult,
   ApiTestScenario,
 } from "../../../types/api";
 
 import { getRunningText } from "../utils/get-running-text";
+import { isRunFinished } from "../utils/is-run-finished";
 
 import { RunningScenario } from "./running-scenario";
 import { ScenarioDiagnostics } from "./scenario-diagnostics";
 
 interface ScenarioResultsCardProps {
   runId: string;
+  runStatus: ApiRunStatus;
   scenarios: ApiTestScenario[];
   results: ApiScenarioResult[];
   currentScenario: ApiCurrentScenario | null;
+}
+
+function getNotRunText(runStatus: ApiRunStatus): string {
+  return runStatus === "cancelled"
+    ? "Skipped: the run was cancelled"
+    : "Skipped: the run stopped before this scenario";
 }
 
 function getResultText(result: ApiScenarioResult | undefined): string {
@@ -32,8 +41,39 @@ function getResultText(result: ApiScenarioResult | undefined): string {
   return result.title ?? "—";
 }
 
+interface RowDisplay {
+  status: ApiTestScenario["status"] | "running";
+  label?: string;
+  text: string;
+}
+
+function getRowDisplay(
+  scenario: ApiTestScenario,
+  result: ApiScenarioResult | undefined,
+  runStatus: ApiRunStatus,
+  currentScenario: ApiCurrentScenario | null,
+): RowDisplay {
+  if (currentScenario?.scenarioId === scenario.id) {
+    return {
+      status: "running",
+      text: getRunningText(currentScenario.agentSteps),
+    };
+  }
+
+  if (!result && isRunFinished(runStatus)) {
+    return {
+      status: "pending",
+      label: "Not run",
+      text: getNotRunText(runStatus),
+    };
+  }
+
+  return { status: scenario.status, text: getResultText(result) };
+}
+
 export function ScenarioResultsCard({
   runId,
+  runStatus,
   scenarios,
   results,
   currentScenario,
@@ -66,7 +106,12 @@ export function ScenarioResultsCard({
                 const result = results.find(
                   (item) => item.scenarioId === scenario.id,
                 );
-                const isRunning = scenario.id === runningScenario?.id;
+                const rowDisplay = getRowDisplay(
+                  scenario,
+                  result,
+                  runStatus,
+                  currentScenario,
+                );
 
                 return (
                   <Table.Tr key={scenario.id}>
@@ -80,15 +125,12 @@ export function ScenarioResultsCard({
 
                     <Table.Td>
                       <StatusBadge
-                        status={isRunning ? "running" : scenario.status}
+                        status={rowDisplay.status}
+                        label={rowDisplay.label}
                       />
                     </Table.Td>
 
-                    <Table.Td>
-                      {isRunning && currentScenario
-                        ? getRunningText(currentScenario.agentSteps)
-                        : getResultText(result)}
-                    </Table.Td>
+                    <Table.Td>{rowDisplay.text}</Table.Td>
                   </Table.Tr>
                 );
               })}

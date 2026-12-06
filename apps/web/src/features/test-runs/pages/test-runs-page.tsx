@@ -9,6 +9,7 @@ import { TestRunStats } from "../components/test-run-stats";
 import { TestRunTable } from "../components/test-run-table";
 import type { TestRunStatusFilter } from "../types/test-run";
 import { getTestRunStats } from "../utils/get-test-run-stats";
+import { isRunFinished } from "../utils/is-run-finished";
 import { useTestRuns } from "../hooks/use-test-runs";
 import { LoadingState } from "../../../components/feedback/loading-state";
 import { EmptyState } from "../../../components/feedback/empty-state";
@@ -30,7 +31,10 @@ export function TestRunsPage() {
     const urlMatch = testRun.targetUrl.toLowerCase().includes(normalizedQuery);
 
     const statusMatches =
-      selectedStatus === "all" || testRun.status === selectedStatus;
+      selectedStatus === "all" ||
+      (selectedStatus === "in_progress"
+        ? !isRunFinished(testRun.status)
+        : testRun.outcome.status === selectedStatus);
 
     return (nameMatch || urlMatch) && statusMatches;
   });

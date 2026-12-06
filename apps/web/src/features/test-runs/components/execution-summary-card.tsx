@@ -2,6 +2,7 @@ import { Paper, Progress, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 
 import type { ApiTestRun } from "../../../types/api";
 import { getScenarioCounts } from "../utils/get-scenario-counts";
+import { isRunFinished } from "../utils/is-run-finished";
 
 interface ExecutionSummaryCardProps {
   run: ApiTestRun;
@@ -14,9 +15,10 @@ export function ExecutionSummaryCard({ run }: ExecutionSummaryCardProps) {
   const executionProgress =
     counts.total > 0 ? (counts.completed / counts.total) * 100 : 0;
 
-  // Pass Rate: only available after the Run is completed
+  const isFinished = isRunFinished(run.status);
+
   const passRate =
-    run.status === "completed" && counts.completed > 0
+    isFinished && counts.completed > 0
       ? (counts.passed / counts.completed) * 100
       : null;
 
@@ -83,7 +85,9 @@ export function ExecutionSummaryCard({ run }: ExecutionSummaryCardProps) {
 
             {passRate === null && (
               <Text size="xs" c="dimmed">
-                Available after completion
+                {isFinished
+                  ? "No scenarios ran"
+                  : "Available when the run finishes"}
               </Text>
             )}
           </Stack>
