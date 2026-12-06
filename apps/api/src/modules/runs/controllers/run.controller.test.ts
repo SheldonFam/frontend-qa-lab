@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 
 import {
   cancelRun,
+  createRerun,
   createRun,
   executeRun,
   getAllRuns,
@@ -14,6 +15,7 @@ import {
   createRunController,
   getAllRunsController,
   getRunController,
+  rerunRunController,
 } from "./run.controller.js";
 
 import type { TestConfiguration } from "../schemas/test-configuration.schema.js";
@@ -26,6 +28,7 @@ import { isPublicUrl } from "../../../security/is-public-url.js";
 // Mock Run Service
 vi.mock("../services/run.service.js", () => ({
   cancelRun: vi.fn(),
+  createRerun: vi.fn(),
   createRun: vi.fn(),
   executeRun: vi.fn(),
   getAllRuns: vi.fn(),
@@ -131,6 +134,7 @@ describe("createRunController", () => {
       requirements: input.requirements,
       testPlan: null,
       error: null,
+      rerunOf: null,
     };
 
     // 4. Mock Service responses
@@ -219,6 +223,7 @@ describe("getRunController", () => {
       requirements: "Test login functionality",
       testPlan: null,
       error: null,
+      rerunOf: null,
     };
 
     // 2. Mock getRun
@@ -270,6 +275,7 @@ describe("getAllRunsController", () => {
       requirements: "Test login functionality",
       testPlan: null,
       error: null,
+      rerunOf: null,
     };
 
     const mockRuns: TestRun[] = [mockRun];
@@ -390,6 +396,7 @@ describe("cancelRunController", () => {
       requirements: "Test login functionality",
       testPlan: null,
       error: null,
+      rerunOf: null,
     };
   }
 
@@ -511,6 +518,73 @@ describe("createRunController when private addresses are not allowed", () => {
     await createRunController({ body: input } as Request, res, vi.fn());
 
     expect(createRun).toHaveBeenCalledWith(input);
+    expect(res.status).toHaveBeenCalledWith(202);
+  });
+});
+
+describe("rerunRunController when private addresses are not allowed", () => {
+  const sourceRun = {
+    id: "run-001",
+    targetUrl: "http://localhost:3000",
+    status: "completed",
+    scenarios: [],
+  } as unknown as TestRun;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    env.ALLOW_PRIVATE_ADDRESSES = false;
+  });
+
+  afterEach(() => {
+    env.ALLOW_PRIVATE_ADDRESSES = true;
+  });
+
+  it("should return 400 when the target URL is no longer a public website", async () => {
+    vi.mocked(getRun).mockReturnValue(sourceRun);
+    vi.mocked(isPublicUrl).mockResolvedValue(false);
+
+    const res = createMockResponse();
+
+    await rerunRunController(
+      { params: { id: "run-001" }, body: { scope: "all" } } as Request<{
+        id: string;
+      }>,
+      res,
+      vi.fn(),
+    );
+
+    expect(isPublicUrl).toHaveBeenCalledWith("http://localhost:3000");
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      error: {
+        code: "PRIVATE_ADDRESS_NOT_ALLOWED",
+        message:
+          "The target URL must be a public website. Private, local and unknown addresses are not allowed",
+      },
+    });
+    expect(createRerun).not.toHaveBeenCalled();
+  });
+
+  it("should create the re-run when the target URL is still a public website", async () => {
+    vi.mocked(getRun).mockReturnValue(sourceRun);
+    vi.mocked(isPublicUrl).mockResolvedValue(true);
+    vi.mocked(createRerun).mockReturnValue({
+      ...sourceRun,
+      id: "run-002",
+    });
+
+    const res = createMockResponse();
+
+    await rerunRunController(
+      { params: { id: "run-001" }, body: { scope: "all" } } as Request<{
+        id: string;
+      }>,
+      res,
+      vi.fn(),
+    );
+
+    expect(createRerun).toHaveBeenCalledWith(sourceRun, "all");
     expect(res.status).toHaveBeenCalledWith(202);
   });
 });

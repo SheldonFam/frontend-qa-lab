@@ -1,7 +1,13 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
 
 import type { TestPlan } from "../modules/planner/schemas/test-plan.schema.js";
-import type { RunStatus } from "../modules/runs/types/run.types.js";
+import type { RerunScope, RunStatus } from "../modules/runs/types/run.types.js";
 import type {
   ScenarioResult,
   TestScenario,
@@ -19,6 +25,11 @@ export const runs = sqliteTable("runs", {
   startedAt: text("started_at"),
   completedAt: text("completed_at"),
   testPlan: text("test_plan", { mode: "json" }).$type<TestPlan>(),
+  // A self-reference needs the AnySQLiteColumn return type (Drizzle docs)
+  rerunOfRunId: text("rerun_of_run_id").references(
+    (): AnySQLiteColumn => runs.id,
+  ),
+  rerunScope: text("rerun_scope").$type<RerunScope>(),
 });
 
 export const scenarios = sqliteTable(

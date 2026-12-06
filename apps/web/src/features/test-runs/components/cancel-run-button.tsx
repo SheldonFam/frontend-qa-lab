@@ -40,8 +40,8 @@ export function CancelRunButton({ run }: CancelRunButtonProps) {
       >
         <Stack gap="md">
           <Text size="sm">
-            The run will be stopped. Results that are already saved are kept. A
-            cancelled run cannot be started again.
+            The run will be stopped. Results that are already saved are kept.
+            You can start it again later with Run Again.
           </Text>
 
           {cancelTestRunMutation.isError && (

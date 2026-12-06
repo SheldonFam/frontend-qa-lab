@@ -5,6 +5,7 @@ import {
   createRunController,
   getAllRunsController,
   getRunController,
+  rerunRunController,
 } from "../controllers/run.controller.js";
 
 import { streamRunEventsController } from "../controllers/run-events.controller.js";
@@ -14,6 +15,7 @@ const router = Router();
 
 router.post("/", createRunController);
 router.post("/:id/cancel", cancelRunController);
+router.post("/:id/rerun", rerunRunController);
 router.get("/:id/events", streamRunEventsController);
 
 router.get(

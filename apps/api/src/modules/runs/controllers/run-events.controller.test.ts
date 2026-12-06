@@ -46,6 +46,7 @@ function createTestRun(runId: string, status: RunStatus): TestRun {
     requirements: "Test the home page",
     testPlan: null,
     error: null,
+    rerunOf: null,
   };
 }
 

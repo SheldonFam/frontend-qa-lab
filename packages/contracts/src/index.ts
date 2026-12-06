@@ -21,6 +21,18 @@ export interface CreateRunInput {
   requirements: string;
 }
 
+export type RerunScope = "all" | "failed";
+
+export interface RerunInput {
+  scope: RerunScope;
+}
+
+export interface RerunSource {
+  runId: string;
+  createdAt: string;
+  scope: RerunScope;
+}
+
 export interface TestScenario {
   id: string;
   language: string;
@@ -135,6 +147,7 @@ export interface TestRun {
   scenarios: TestScenario[];
   results: ScenarioResult[];
   error: string | null;
+  rerunOf: RerunSource | null;
 }
 
 export interface CurrentScenario {

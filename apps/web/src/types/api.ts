@@ -8,6 +8,8 @@ export type {
   CurrentScenario as ApiCurrentScenario,
   FailureAnalysis as ApiFailureAnalysis,
   InputDiagnostic as ApiInputDiagnostic,
+  RerunInput as ApiRerunInput,
+  RerunScope as ApiRerunScope,
   RunStatus as ApiRunStatus,
   RunUpdate as ApiRunUpdate,
   ScenarioResult as ApiScenarioResult,

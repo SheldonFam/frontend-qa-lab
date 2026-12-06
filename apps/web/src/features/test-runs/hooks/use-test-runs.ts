@@ -14,6 +14,7 @@ import {
   getRunEventsUrl,
   getTestRun,
   getTestRuns,
+  rerunTestRun,
 } from "../api/test-run-api";
 
 import { isRunFinished } from "../utils/is-run-finished";
@@ -39,6 +40,21 @@ export function useCreateTestRun() {
 
   return useMutation({
     mutationFn: createTestRun,
+
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: TEST_RUNS_KEY,
+        exact: true,
+      });
+    },
+  });
+}
+
+export function useRerunTestRun() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: rerunTestRun,
 
     onSuccess: async () => {
       await queryClient.invalidateQueries({

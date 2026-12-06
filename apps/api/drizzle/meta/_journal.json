@@ -15,6 +15,13 @@
       "when": 1796444275273,
       "tag": "0001_create_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796567100332,
+      "tag": "0002_add_rerun_columns",
+      "breakpoints": true
     }
   ]
 }
