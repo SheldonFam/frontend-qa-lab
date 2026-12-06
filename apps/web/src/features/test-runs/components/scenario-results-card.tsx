@@ -9,6 +9,7 @@ import type {
   ApiTestScenario,
 } from "../../../types/api";
 
+import { getFriendlyError } from "../utils/get-friendly-error";
 import { getRunningText } from "../utils/get-running-text";
 import { isRunFinished } from "../utils/is-run-finished";
 
@@ -35,7 +36,7 @@ function getResultText(result: ApiScenarioResult | undefined): string {
   }
 
   if (result.error) {
-    return result.error;
+    return getFriendlyError(result.error).message;
   }
 
   return result.title ?? "—";
