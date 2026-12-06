@@ -149,6 +149,7 @@ export function ScenarioResultsCard({
         {results.length > 0 && (
           <ScenarioDiagnostics
             runId={runId}
+            runStatus={runStatus}
             scenarios={scenarios}
             results={results}
           />

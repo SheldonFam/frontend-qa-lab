@@ -1,28 +1,46 @@
 import { Accordion, Stack, Text, Title } from "@mantine/core";
 
 import { StatusBadge } from "../../../components/status-badge";
-import type { ApiScenarioResult, ApiTestScenario } from "../../../types/api";
+import type {
+  ApiRunStatus,
+  ApiScenarioResult,
+  ApiTestScenario,
+} from "../../../types/api";
+
+import { isRunFinished } from "../utils/is-run-finished";
 
 import { ScenarioDiagnosticPanel } from "./scenario-diagnostic-panel";
 
 interface ScenarioDiagnosticsProps {
   runId: string;
+  runStatus: ApiRunStatus;
   scenarios: ApiTestScenario[];
   results: ApiScenarioResult[];
 }
 
 export function ScenarioDiagnostics({
   runId,
+  runStatus,
   scenarios,
   results,
 }: ScenarioDiagnosticsProps) {
+  const failedScenarioIds = results
+    .filter((result) => result.status === "failed")
+    .map((result) => result.scenarioId);
+
   return (
     <Stack gap="sm">
       <Title order={3} size="h4">
         Diagnostic Details
       </Title>
 
-      <Accordion variant="separated">
+      {/* A new key when the run finishes re-applies defaultValue, so every failed scenario opens */}
+      <Accordion
+        key={isRunFinished(runStatus) ? "finished" : "in-progress"}
+        variant="separated"
+        multiple
+        defaultValue={failedScenarioIds}
+      >
         {scenarios.map((scenario) => {
           const result = results.find(
             (item) => item.scenarioId === scenario.id,
