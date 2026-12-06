@@ -1,8 +1,17 @@
-import { Badge, Code, Paper, SimpleGrid, Stack, Text } from "@mantine/core";
+import {
+  Badge,
+  Box,
+  Code,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+} from "@mantine/core";
 
 import type { ApiScenarioResult } from "../../../types/api";
 
 import { getAssertionDetails } from "../utils/get-assertion-details";
+import { getFriendlyError } from "../utils/get-friendly-error";
 
 import { AgentSteps } from "./agent-steps";
 import { ScenarioScreenshot } from "./scenario-screenshot";
@@ -45,15 +54,35 @@ export function ScenarioDiagnosticPanel({
   runId,
   result,
 }: ScenarioDiagnosticPanelProps) {
+  const friendlyError = result.error ? getFriendlyError(result.error) : null;
+
   return (
     <Stack gap="md">
-      {result.error && (
+      {friendlyError && (
         <Stack gap={4}>
           <Text fw={600} size="sm" c="red">
             Execution Error
           </Text>
 
-          <Code block>{result.error}</Code>
+          <Text size="sm">{friendlyError.message}</Text>
+
+          {friendlyError.technicalDetails && (
+            <Box component="details">
+              <Text
+                component="summary"
+                size="sm"
+                c="dimmed"
+                className="mantine-focus-auto"
+                style={{ cursor: "pointer" }}
+              >
+                Technical details
+              </Text>
+
+              <Code block mt={4}>
+                {friendlyError.technicalDetails}
+              </Code>
+            </Box>
+          )}
         </Stack>
       )}
 
