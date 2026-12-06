@@ -2,9 +2,9 @@ import { Card, SimpleGrid, Stack, Text } from "@mantine/core";
 
 interface TestRunStatsProps {
   stats: {
-    totalRuns: number;
-    completedRuns: number;
-    failedRuns: number;
+    passedRuns: number;
+    runsWithFailures: number;
+    couldNotRunRuns: number;
     cancelledRuns: number;
     inProgressRuns: number;
   };
@@ -13,33 +13,32 @@ interface TestRunStatsProps {
 export function TestRunStats({ stats }: TestRunStatsProps) {
   const items = [
     {
-      value: stats.totalRuns,
-      label: "Total Runs",
-      description: "All executions",
-      // "bright" is black in light mode and white in dark mode
-      color: "bright",
+      value: stats.passedRuns,
+      label: "Passed",
+      description: "Every scenario passed",
+      color: "green",
     },
     {
-      value: stats.completedRuns,
-      label: "Completed",
-      description: "Finished executions",
-      color: "teal",
-    },
-    {
-      value: stats.failedRuns,
-      label: "Failed",
-      description: "Runs stopped by an error",
+      value: stats.runsWithFailures,
+      label: "With failures",
+      description: "At least one scenario failed",
       color: "red",
+    },
+    {
+      value: stats.couldNotRunRuns,
+      label: "Couldn't run",
+      description: "Stopped by an error",
+      color: "orange",
     },
     {
       value: stats.cancelledRuns,
       label: "Cancelled",
-      description: "Runs stopped by a user",
+      description: "Stopped by you",
       color: "dimmed",
     },
     {
       value: stats.inProgressRuns,
-      label: "In Progress",
+      label: "In progress",
       description: "Queued, planning or running",
       color: "blue",
     },

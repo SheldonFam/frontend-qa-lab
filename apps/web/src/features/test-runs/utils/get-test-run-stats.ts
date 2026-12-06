@@ -1,18 +1,18 @@
-import type { TestRun, TestRunStatus } from "../types/test-run";
+import type { TestRun } from "../types/test-run";
+import type { RunOutcomeStatus } from "./get-run-outcome";
 
 export function getTestRunStats(testRuns: TestRun[]) {
-  function countByStatus(status: TestRunStatus): number {
-    return testRuns.filter((testRun) => testRun.status === status).length;
+  function countByOutcome(...statuses: RunOutcomeStatus[]): number {
+    return testRuns.filter((testRun) =>
+      statuses.includes(testRun.outcome.status),
+    ).length;
   }
 
   return {
-    totalRuns: testRuns.length,
-    completedRuns: countByStatus("completed"),
-    failedRuns: countByStatus("failed"),
-    cancelledRuns: countByStatus("cancelled"),
-    inProgressRuns:
-      countByStatus("queued") +
-      countByStatus("planning") +
-      countByStatus("running"),
+    passedRuns: countByOutcome("passed"),
+    runsWithFailures: countByOutcome("has_failures"),
+    couldNotRunRuns: countByOutcome("could_not_run"),
+    cancelledRuns: countByOutcome("cancelled"),
+    inProgressRuns: countByOutcome("queued", "planning", "running"),
   };
 }

@@ -1,5 +1,7 @@
 import type { ApiRunStatus } from "../../../types/api";
 
+import type { RunOutcome } from "../utils/get-run-outcome";
+
 export type TestRunStatus = ApiRunStatus;
 
 export interface TestRun {
@@ -8,6 +10,7 @@ export interface TestRun {
   targetUrl: string;
 
   status: TestRunStatus;
+  outcome: RunOutcome;
 
   totalScenarios: number;
   passedScenarios: number;
@@ -21,4 +24,10 @@ export interface TestRun {
   duration: number | null;
 }
 
-export type TestRunStatusFilter = "all" | TestRunStatus;
+export type TestRunStatusFilter =
+  | "all"
+  | "passed"
+  | "has_failures"
+  | "could_not_run"
+  | "cancelled"
+  | "in_progress";

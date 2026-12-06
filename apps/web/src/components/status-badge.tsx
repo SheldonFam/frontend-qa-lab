@@ -2,7 +2,8 @@ import { Badge } from "@mantine/core";
 
 import type { ApiRunStatus, ApiScenarioStatus } from "../types/api";
 
-type Status = ApiScenarioStatus | ApiRunStatus;
+type Status =
+  ApiScenarioStatus | ApiRunStatus | "has_failures" | "could_not_run";
 
 const statusColors: Record<Status, string> = {
   // Scenario Status
@@ -16,15 +17,20 @@ const statusColors: Record<Status, string> = {
   completed: "teal",
   failed: "red",
   cancelled: "gray",
+
+  // Result of a finished run
+  has_failures: "red",
+  could_not_run: "orange",
 };
 
 interface StatusBadgeProps {
   status: Status;
+  label?: string;
 }
 
 // variant="dot" shows a small colored dot next to dark text. (With colored
 // text instead, "passed" in green was too faint to read.)
-export function StatusBadge({ status }: StatusBadgeProps) {
+export function StatusBadge({ status, label = status }: StatusBadgeProps) {
   return (
     <Badge
       variant="dot"
@@ -37,7 +43,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
         label: { overflow: "visible" },
       }}
     >
-      {status}
+      {label}
     </Badge>
   );
 }

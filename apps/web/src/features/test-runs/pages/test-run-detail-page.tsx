@@ -75,6 +75,7 @@ export function TestRunDetailPage() {
 
           <ScenarioResultsCard
             runId={run.id}
+            runStatus={run.status}
             scenarios={run.scenarios}
             results={run.results}
             currentScenario={currentScenario}

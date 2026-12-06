@@ -1,5 +1,6 @@
 import type { ApiTestRun } from "../../../types/api";
 import type { TestRun } from "../types/test-run";
+import { getRunOutcome } from "./get-run-outcome";
 import { getScenarioCounts } from "./get-scenario-counts";
 
 function getRunName(targetUrl: string): string {
@@ -28,6 +29,7 @@ export function toTestRun(apiRun: ApiTestRun): TestRun {
     name: getRunName(apiRun.targetUrl),
     targetUrl: apiRun.targetUrl,
     status: apiRun.status,
+    outcome: getRunOutcome(apiRun.status, counts),
     totalScenarios: counts.total,
     passedScenarios: counts.passed,
     failedScenarios: counts.failed,
