@@ -3,18 +3,14 @@ import { Link } from "react-router";
 
 import type { ApiTestRun } from "../../../types/api";
 import { formatDate } from "../utils/format-date";
-import { getRunOutcome, type RunOutcomeStatus } from "../utils/get-run-outcome";
+import { getResultFacts } from "../utils/get-result-facts";
+import { getRunOutcome } from "../utils/get-run-outcome";
 import { getRunVerdict } from "../utils/get-run-verdict";
 import { getScenarioCounts } from "../utils/get-scenario-counts";
+import { getVerdictColor } from "../utils/get-verdict-color";
 import { isRunFinished } from "../utils/is-run-finished";
 
-import { RerunButtons } from "./rerun-buttons";
-
-const verdictColors: Partial<Record<RunOutcomeStatus, string>> = {
-  passed: "green",
-  has_failures: "red",
-  could_not_run: "orange",
-};
+import { FinishedRunActions } from "./finished-run-actions";
 
 interface RunResultCardProps {
   run: ApiTestRun;
@@ -24,18 +20,9 @@ export function RunResultCard({ run }: RunResultCardProps) {
   const counts = getScenarioCounts(run.scenarios);
   const outcome = getRunOutcome(run.status, counts);
   const isFinished = isRunFinished(run.status);
-  const notRun = counts.total - counts.completed;
 
   const percentOfTotal = (value: number) =>
     counts.total > 0 ? (value / counts.total) * 100 : 0;
-
-  const finishedFacts = [
-    counts.passed > 0 && `${counts.passed} passed`,
-    counts.failed > 0 && `${counts.failed} failed`,
-    notRun > 0 && `${notRun} not run`,
-    counts.completed > 0 &&
-      `pass rate ${Math.round((counts.passed / counts.completed) * 100)}%`,
-  ].filter(Boolean);
 
   return (
     <Paper withBorder radius="md" p="lg">
@@ -57,7 +44,7 @@ export function RunResultCard({ run }: RunResultCardProps) {
           </Text>
         )}
 
-        <Text fz="xl" fw={700} c={verdictColors[outcome.status]}>
+        <Text fz="xl" fw={700} c={getVerdictColor(outcome.status)}>
           {getRunVerdict(run.status, counts)}
         </Text>
 
@@ -86,7 +73,7 @@ export function RunResultCard({ run }: RunResultCardProps) {
 
         <Text size="sm" c="dimmed">
           {isFinished
-            ? finishedFacts.join(" · ")
+            ? getResultFacts(counts).join(" · ")
             : `${counts.passed} passed · ${counts.failed} failed`}
         </Text>
 
@@ -94,7 +81,7 @@ export function RunResultCard({ run }: RunResultCardProps) {
           <Text size="sm">Reason: {run.error}</Text>
         )}
 
-        {isFinished && <RerunButtons run={run} />}
+        {isFinished && <FinishedRunActions run={run} />}
       </Stack>
     </Paper>
   );
