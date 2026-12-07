@@ -9,8 +9,11 @@ import type {
   ApiTestScenario,
 } from "../../../types/api";
 
-import { getFriendlyError } from "../utils/get-friendly-error";
 import { getRunningText } from "../utils/get-running-text";
+import {
+  getNotRunText,
+  getResultText,
+} from "../utils/get-scenario-result-text";
 import { isRunFinished } from "../utils/is-run-finished";
 
 import { RunningScenario } from "./running-scenario";
@@ -22,24 +25,6 @@ interface ScenarioResultsCardProps {
   scenarios: ApiTestScenario[];
   results: ApiScenarioResult[];
   currentScenario: ApiCurrentScenario | null;
-}
-
-function getNotRunText(runStatus: ApiRunStatus): string {
-  return runStatus === "cancelled"
-    ? "Skipped: the run was cancelled"
-    : "Skipped: the run stopped before this scenario";
-}
-
-function getResultText(result: ApiScenarioResult | undefined): string {
-  if (!result) {
-    return "Waiting for execution...";
-  }
-
-  if (result.error) {
-    return getFriendlyError(result.error).message;
-  }
-
-  return result.title ?? "—";
 }
 
 interface RowDisplay {

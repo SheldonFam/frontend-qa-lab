@@ -1,0 +1,11 @@
+.failure {
+  border-left: 3px solid var(--mantine-color-red-8);
+  padding-left: var(--mantine-spacing-md);
+}
+
+@media print {
+  /* Keep each screenshot whole on one page */
+  .screenshot {
+    break-inside: avoid;
+  }
+}

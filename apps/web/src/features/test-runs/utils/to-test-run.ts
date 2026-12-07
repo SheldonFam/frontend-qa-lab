@@ -3,7 +3,7 @@ import type { TestRun } from "../types/test-run";
 import { getRunOutcome } from "./get-run-outcome";
 import { getScenarioCounts } from "./get-scenario-counts";
 
-function getRunName(targetUrl: string): string {
+export function getRunName(targetUrl: string): string {
   try {
     return new URL(targetUrl).hostname;
   } catch {

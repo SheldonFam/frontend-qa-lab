@@ -4,6 +4,7 @@ import { TestRunsPage } from "./features/test-runs/pages/test-runs-page";
 import { NotFoundPage } from "./app/pages/not-found-page";
 import { TestConfigurationPage } from "./features/test-configuration/pages/test-configuration-page";
 import { TestRunDetailPage } from "./features/test-runs/pages/test-run-detail-page";
+import { TestRunReportPage } from "./features/test-runs/pages/test-run-report-page";
 import { RequireSignIn } from "./features/auth/components/require-sign-in";
 import { SignInPage } from "./features/auth/pages/sign-in-page";
 
@@ -13,6 +14,9 @@ function App() {
       <Route path="/sign-in" element={<SignInPage />} />
 
       <Route element={<RequireSignIn />}>
+        {/* Outside the app layout, so the report reads and prints like a document */}
+        <Route path="/test-runs/:id/report" element={<TestRunReportPage />} />
+
         <Route path="/" element={<AppLayout />}>
           <Route index element={<Navigate to="/test-runs" replace />} />
           <Route path="test-runs" element={<TestRunsPage />} />

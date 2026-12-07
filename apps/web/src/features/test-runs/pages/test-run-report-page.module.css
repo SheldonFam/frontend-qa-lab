@@ -1,0 +1,21 @@
+.document {
+  background: var(--mantine-color-white);
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  padding: var(--mantine-spacing-xl);
+}
+
+@page {
+  margin: 16mm;
+}
+
+@media print {
+  .toolbar {
+    display: none;
+  }
+
+  .document {
+    border: none;
+    padding: 0;
+  }
+}

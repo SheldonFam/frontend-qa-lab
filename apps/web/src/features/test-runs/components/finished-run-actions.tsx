@@ -1,15 +1,15 @@
 import { useRef } from "react";
 import { Alert, Button, Group, Stack } from "@mantine/core";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import type { ApiRerunScope, ApiTestRun } from "../../../types/api";
 import { useRerunTestRun } from "../hooks/use-test-runs";
 
-interface RerunButtonsProps {
+interface FinishedRunActionsProps {
   run: ApiTestRun;
 }
 
-export function RerunButtons({ run }: RerunButtonsProps) {
+export function FinishedRunActions({ run }: FinishedRunActionsProps) {
   const navigate = useNavigate();
   const rerunTestRunMutation = useRerunTestRun();
 
@@ -65,6 +65,14 @@ export function RerunButtons({ run }: RerunButtonsProps) {
             Re-run Failed Only
           </Button>
         )}
+
+        <Button
+          component={Link}
+          to={`/test-runs/${run.id}/report`}
+          variant="default"
+        >
+          View Report
+        </Button>
       </Group>
 
       {rerunTestRunMutation.isError && (
