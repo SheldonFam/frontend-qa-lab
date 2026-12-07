@@ -47,6 +47,7 @@ function createTestRun(runId: string, status: RunStatus): TestRun {
     testPlan: null,
     error: null,
     rerunOf: null,
+    browser: null,
   };
 }
 

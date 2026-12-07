@@ -148,6 +148,7 @@ export interface TestRun {
   results: ScenarioResult[];
   error: string | null;
   rerunOf: RerunSource | null;
+  browser: string | null;
 }
 
 export interface CurrentScenario {

@@ -30,6 +30,7 @@ export const runs = sqliteTable("runs", {
     (): AnySQLiteColumn => runs.id,
   ),
   rerunScope: text("rerun_scope").$type<RerunScope>(),
+  browser: text("browser"),
 });
 
 export const scenarios = sqliteTable(

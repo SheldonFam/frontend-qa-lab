@@ -13,6 +13,10 @@ export function launchBrowser(): Promise<Browser> {
   });
 }
 
+export function getBrowserName(browser: Browser): string {
+  return `${browser.browserType().name()} ${browser.version()}`;
+}
+
 // 2. Create BrowserContext
 export function createBrowserContext(
   browser: Browser,

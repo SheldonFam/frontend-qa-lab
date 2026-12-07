@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Browser } from "playwright";
 
-import { launchBrowser } from "../../../browser/browser-manager.js";
+import {
+  getBrowserName,
+  launchBrowser,
+} from "../../../browser/browser-manager.js";
 
 import type { AgentClient } from "../../agent/clients/agent-client.js";
 
@@ -61,6 +64,7 @@ export function createRun(input: CreateRunInput): TestRun {
     testPlan: null,
     error: null,
     rerunOf: null,
+    browser: null,
   };
 
   return runRepository.create(testRun);
@@ -112,6 +116,7 @@ export function createRerun(sourceRun: TestRun, scope: RerunScope): TestRun {
       createdAt: sourceRun.createdAt,
       scope,
     },
+    browser: null,
   };
 
   return runRepository.create(testRun);
@@ -170,6 +175,8 @@ export async function executeRun(
 
     // Step 3: Launch Browser
     browser = await launchBrowser();
+
+    runRepository.update(runId, { browser: getBrowserName(browser) });
 
     runSignal.throwIfAborted();
 

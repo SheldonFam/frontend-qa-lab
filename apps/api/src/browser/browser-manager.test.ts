@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Browser } from "playwright";
 
-import { createBrowserContext } from "./browser-manager.js";
+import { createBrowserContext, getBrowserName } from "./browser-manager.js";
 
 describe("createBrowserContext", () => {
   it("should start the browser context with the viewport, the language and no service workers", async () => {
@@ -18,5 +18,16 @@ describe("createBrowserContext", () => {
       locale: "ms",
       serviceWorkers: "block",
     });
+  });
+});
+
+describe("getBrowserName", () => {
+  it("should give the browser name and version", () => {
+    const browser = {
+      browserType: () => ({ name: () => "chromium" }),
+      version: () => "145.0.7632.6",
+    } as unknown as Browser;
+
+    expect(getBrowserName(browser)).toBe("chromium 145.0.7632.6");
   });
 });

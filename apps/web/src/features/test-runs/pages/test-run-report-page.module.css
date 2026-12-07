@@ -1,3 +1,7 @@
+.page {
+  padding-block: var(--mantine-spacing-xl);
+}
+
 .document {
   background: var(--mantine-color-white);
   border: 1px solid var(--app-border);
@@ -10,6 +14,11 @@
 }
 
 @media print {
+  /* The page margins already give space, so extra padding only pushes content onto an empty last page */
+  .page {
+    padding-block: 0;
+  }
+
   .toolbar {
     display: none;
   }
@@ -17,5 +26,10 @@
   .document {
     border: none;
     padding: 0;
+  }
+
+  /* The summary fills page 1 and the details start on page 2 */
+  .details {
+    break-before: page;
   }
 }

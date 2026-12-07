@@ -33,6 +33,7 @@ function createTestRun(id: string, scenarios: TestScenario[]): TestRun {
     testPlan: null,
     error: null,
     rerunOf: null,
+    browser: null,
   };
 }
 
@@ -138,6 +139,18 @@ describe("runRepository", () => {
     runRepository.clear();
 
     expect(runRepository.findAll()).toEqual([]);
+  });
+
+  it("should save which browser ran the test", () => {
+    runRepository.create(
+      createTestRun("run-001", [createScenario("scenario-001")]),
+    );
+
+    runRepository.update("run-001", { browser: "chromium 145.0.7632.6" });
+
+    expect(runRepository.findById("run-001")?.browser).toBe(
+      "chromium 145.0.7632.6",
+    );
   });
 
   it("should return undefined when the run does not exist", () => {

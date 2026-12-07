@@ -135,6 +135,7 @@ describe("createRunController", () => {
       testPlan: null,
       error: null,
       rerunOf: null,
+      browser: null,
     };
 
     // 4. Mock Service responses
@@ -224,6 +225,7 @@ describe("getRunController", () => {
       testPlan: null,
       error: null,
       rerunOf: null,
+      browser: null,
     };
 
     // 2. Mock getRun
@@ -276,6 +278,7 @@ describe("getAllRunsController", () => {
       testPlan: null,
       error: null,
       rerunOf: null,
+      browser: null,
     };
 
     const mockRuns: TestRun[] = [mockRun];
@@ -397,6 +400,7 @@ describe("cancelRunController", () => {
       testPlan: null,
       error: null,
       rerunOf: null,
+      browser: null,
     };
   }
 

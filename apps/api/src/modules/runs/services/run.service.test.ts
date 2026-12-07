@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Browser } from "playwright";
 
-import { launchBrowser } from "../../../browser/browser-manager.js";
+import {
+  getBrowserName,
+  launchBrowser,
+} from "../../../browser/browser-manager.js";
 import { runAgentScenario } from "../../agent/runtime/agent-scenario-runner.js";
 import { analyzeFailure } from "../../analysis/failure-analysis.service.js";
 
@@ -30,6 +33,7 @@ import { mockLLMClient } from "../../planner/clients/mock-llm.client.js";
 // Mock Browser Manager
 vi.mock("../../../browser/browser-manager.js", () => ({
   launchBrowser: vi.fn(),
+  getBrowserName: vi.fn(() => "chromium 145.0.0.0"),
 }));
 
 // Mock Agent Scenario Runner
@@ -121,6 +125,40 @@ describe("executeRun", () => {
 
     expect(updatedRun?.startedAt).not.toBeNull();
     expect(updatedRun?.completedAt).not.toBeNull();
+  });
+
+  it("should save the name and version of the browser that ran the test", async () => {
+    const run = createRun(input);
+
+    const browser = {
+      close: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Browser;
+
+    vi.mocked(launchBrowser).mockResolvedValue(browser);
+    vi.mocked(runAgentScenario).mockResolvedValue({
+      scenarioId: run.scenarios[0]!.id,
+      status: "passed",
+      url: "https://example.com/",
+      title: "Example Domain",
+      consoleErrors: [],
+      pageErrors: [],
+      error: null,
+      failedRequests: [],
+      inputs: [],
+      buttons: [],
+      assertions: [],
+      agentSteps: [],
+      agentSummary: null,
+      failureAnalysis: null,
+      screenshotPath: null,
+    });
+
+    expect(runRepository.findById(run.id)?.browser).toBeNull();
+
+    await executeRun(run.id, input);
+
+    expect(getBrowserName).toHaveBeenCalledWith(browser);
+    expect(runRepository.findById(run.id)?.browser).toBe("chromium 145.0.0.0");
   });
 
   it("should complete the run when a scenario fails", async () => {
@@ -282,6 +320,7 @@ describe("executeRun", () => {
     expect(runAgentScenario).not.toHaveBeenCalled();
 
     expect(updatedRun?.startedAt).not.toBeNull();
+    expect(updatedRun?.browser).toBeNull();
   });
 
   it("should pass scenario-specific test plans to the agent", async () => {
