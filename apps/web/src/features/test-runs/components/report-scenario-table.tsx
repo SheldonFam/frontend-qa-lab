@@ -2,6 +2,7 @@ import { Stack, Table, Title } from "@mantine/core";
 
 import { StatusBadge } from "../../../components/status-badge";
 import type { ApiTestRun } from "../../../types/api";
+import { getScenarioLabel } from "../utils/get-scenario-label";
 import {
   getNotRunText,
   getResultText,
@@ -14,7 +15,7 @@ interface ReportScenarioTableProps {
 export function ReportScenarioTable({ run }: ReportScenarioTableProps) {
   return (
     <Stack gap="sm">
-      <Title order={2} size="h4">
+      <Title order={3} size="h4">
         Scenarios
       </Title>
 
@@ -36,8 +37,7 @@ export function ReportScenarioTable({ run }: ReportScenarioTableProps) {
             return (
               <Table.Tr key={scenario.id}>
                 <Table.Td style={{ overflowWrap: "anywhere" }}>
-                  {scenario.language.toUpperCase()} · {scenario.route} ·{" "}
-                  {scenario.viewport.name}
+                  {getScenarioLabel(scenario)}
                 </Table.Td>
 
                 <Table.Td>

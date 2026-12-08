@@ -22,6 +22,13 @@
       "when": 1796567100332,
       "tag": "0002_add_rerun_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796653568783,
+      "tag": "0003_add_browser_column",
+      "breakpoints": true
     }
   ]
 }

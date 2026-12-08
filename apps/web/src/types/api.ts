@@ -10,6 +10,7 @@ export type {
   InputDiagnostic as ApiInputDiagnostic,
   RerunInput as ApiRerunInput,
   RerunScope as ApiRerunScope,
+  RerunSource as ApiRerunSource,
   RunStatus as ApiRunStatus,
   RunUpdate as ApiRunUpdate,
   ScenarioResult as ApiScenarioResult,

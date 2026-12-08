@@ -17,7 +17,10 @@ import app from "../src/app.js";
 import { auth } from "../src/auth/auth.js";
 import { env } from "../src/config/env.js";
 
-import { launchBrowser } from "../src/browser/browser-manager.js";
+import {
+  getBrowserName,
+  launchBrowser,
+} from "../src/browser/browser-manager.js";
 import { runAgentScenario } from "../src/modules/agent/runtime/agent-scenario-runner.js";
 import { runRepository } from "../src/modules/runs/repositories/run.repository.js";
 import type {
@@ -32,6 +35,7 @@ import type {
 // Mock Browser Manager
 vi.mock("../src/browser/browser-manager.js", () => ({
   launchBrowser: vi.fn(),
+  getBrowserName: vi.fn(),
 }));
 
 // Mock Agent Scenario Runner
@@ -83,6 +87,7 @@ describe("Runs API Integration", () => {
       testPlan: null,
       error: null,
       rerunOf: null,
+      browser: null,
     };
   }
 
@@ -199,6 +204,7 @@ describe("Runs API Integration", () => {
   beforeEach(() => {
     runRepository.clear();
     vi.resetAllMocks();
+    vi.mocked(getBrowserName).mockReturnValue("chromium 145.0.0.0");
   });
 
   it("should return 400 when configuration is invalid", async () => {
@@ -557,6 +563,7 @@ describe("Runs API Integration", () => {
       },
       error: null,
       rerunOf: null,
+      browser: null,
     };
   }
 
@@ -623,6 +630,9 @@ describe("Runs API Integration", () => {
 
     expect(runRepository.findById(body.data.id)?.testPlan?.name).toBe(
       "Sample plan (mock planner)",
+    );
+    expect(runRepository.findById(body.data.id)?.browser).toBe(
+      "chromium 145.0.0.0",
     );
     expect(runAgentScenario).toHaveBeenCalledTimes(3);
     expect(runRepository.findById(sourceRun.id)).toEqual(sourceRun);

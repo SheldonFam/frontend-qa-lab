@@ -1,8 +1,9 @@
 import { List, Stack, Text, Title } from "@mantine/core";
 
 import type { ApiScenarioResult, ApiTestScenario } from "../../../types/api";
-import { getAssertionDetails } from "../utils/get-assertion-details";
+import { getFailedCheckTexts } from "../utils/get-failed-check-texts";
 import { getFriendlyError } from "../utils/get-friendly-error";
+import { getScenarioLabel } from "../utils/get-scenario-label";
 
 import classes from "./report-failure.module.css";
 import { ScenarioScreenshot } from "./scenario-screenshot";
@@ -39,21 +40,13 @@ function ReportList({ title, items }: ReportListProps) {
 }
 
 export function ReportFailure({ runId, scenario, result }: ReportFailureProps) {
-  const failedChecks = result.assertions
-    .filter((assertion) => !assertion.passed)
-    .map(
-      (assertion) =>
-        `${assertion.name}: ${getAssertionDetails(assertion.message).join(", ")}`,
-    );
-
   return (
     <Stack gap="sm" className={classes.failure}>
-      <Title order={3} size="h5">
-        {scenario.language.toUpperCase()} · {scenario.route} ·{" "}
-        {scenario.viewport.name}
+      <Title order={4} size="h5">
+        {getScenarioLabel(scenario)}
       </Title>
 
-      <ReportList title="Failed checks" items={failedChecks} />
+      <ReportList title="Failed checks" items={getFailedCheckTexts(result)} />
 
       {result.error && (
         <Stack gap={4}>

@@ -17,6 +17,7 @@ function createRunRow(id: string): typeof runs.$inferInsert {
     testPlan: null,
     rerunOfRunId: null,
     rerunScope: null,
+    browser: null,
   };
 }
 

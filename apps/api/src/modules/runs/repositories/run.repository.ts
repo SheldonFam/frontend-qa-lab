@@ -27,6 +27,7 @@ function toRunRow(testRun: TestRun): RunRow {
     testPlan: testRun.testPlan,
     rerunOfRunId: testRun.rerunOf?.runId ?? null,
     rerunScope: testRun.rerunOf?.scope ?? null,
+    browser: testRun.browser,
   };
 }
 
@@ -107,6 +108,7 @@ function toTestRun(
     testPlan: runRow.testPlan,
     error: runRow.error,
     rerunOf: toRerunSource(runRow, sourceCreatedAt),
+    browser: runRow.browser,
   };
 }
 
@@ -166,7 +168,12 @@ export const runRepository = {
     updates: Partial<
       Pick<
         TestRun,
-        "status" | "startedAt" | "completedAt" | "testPlan" | "error"
+        | "status"
+        | "startedAt"
+        | "completedAt"
+        | "testPlan"
+        | "error"
+        | "browser"
       >
     >,
   ): void {

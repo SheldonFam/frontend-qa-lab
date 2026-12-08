@@ -30,12 +30,14 @@ export function TestRunReportPage() {
 
   const { data: run, isPending, isError, error, refetch } = useTestRun(id);
 
+  const firstRunQuery = useTestRun(run?.rerunOf?.runId);
+
   const failedScenarios = run
     ? run.scenarios.filter((scenario) => scenario.status === "failed")
     : [];
 
   return (
-    <Container component="main" size="md" py="xl">
+    <Container component="main" size="md" className={classes.page}>
       <title>{run ? getReportTitle(run) : `QA report · ${APP_NAME}`}</title>
 
       <Group justify="space-between" mb="lg" className={classes.toolbar}>
@@ -83,36 +85,46 @@ export function TestRunReportPage() {
       {run && isRunFinished(run.status) && (
         <Box className={classes.document}>
           <Stack gap="xl">
-            <ReportSummary run={run} />
+            <ReportSummary
+              run={run}
+              firstRun={firstRunQuery.data}
+              isFirstRunError={firstRunQuery.isError}
+            />
 
-            <ReportScenarioTable run={run} />
+            <Stack gap="xl" className={classes.details}>
+              <Title order={2} size="h3">
+                Details
+              </Title>
 
-            {failedScenarios.length > 0 && (
-              <Stack gap="lg">
-                <Title order={2} size="h4">
-                  Failures
-                </Title>
+              <ReportScenarioTable run={run} />
 
-                {failedScenarios.map((scenario) => {
-                  const result = run.results.find(
-                    (item) => item.scenarioId === scenario.id,
-                  );
+              {failedScenarios.length > 0 && (
+                <Stack gap="lg">
+                  <Title order={3} size="h4">
+                    Failures
+                  </Title>
 
-                  if (!result) {
-                    return null;
-                  }
+                  {failedScenarios.map((scenario) => {
+                    const result = run.results.find(
+                      (item) => item.scenarioId === scenario.id,
+                    );
 
-                  return (
-                    <ReportFailure
-                      key={scenario.id}
-                      runId={run.id}
-                      scenario={scenario}
-                      result={result}
-                    />
-                  );
-                })}
-              </Stack>
-            )}
+                    if (!result) {
+                      return null;
+                    }
+
+                    return (
+                      <ReportFailure
+                        key={scenario.id}
+                        runId={run.id}
+                        scenario={scenario}
+                        result={result}
+                      />
+                    );
+                  })}
+                </Stack>
+              )}
+            </Stack>
 
             <Text size="xs" c="dimmed">
               Made by {APP_NAME} on {formatDate(new Date().toISOString())}. AI

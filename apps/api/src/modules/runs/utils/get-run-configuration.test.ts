@@ -36,6 +36,7 @@ function createTestRun(scenarios: TestScenario[]): TestRun {
     testPlan: null,
     error: null,
     rerunOf: null,
+    browser: null,
   };
 }
 
