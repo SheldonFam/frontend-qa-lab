@@ -1,6 +1,5 @@
 export type {
   CurrentScenario,
-  RerunInput,
   RerunScope,
   RerunSource,
   RunStatus,

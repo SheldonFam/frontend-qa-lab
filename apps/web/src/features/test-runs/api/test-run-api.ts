@@ -76,7 +76,7 @@ export function cancelTestRun(runId: string): Promise<ApiTestRun> {
   });
 }
 
-export interface RerunTestRunVariables {
+interface RerunTestRunVariables {
   runId: string;
   scope: ApiRerunScope;
 }

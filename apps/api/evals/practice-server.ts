@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 
-export interface PracticePage {
+interface PracticePage {
   route: string;
   html: string;
 }

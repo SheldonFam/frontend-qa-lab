@@ -1,6 +1,6 @@
 import type { ApiTestRun } from "../../../types/api";
 
-export interface RunScope {
+interface RunScope {
   routes: string[];
   languages: string[];
   screenSizes: string[];
