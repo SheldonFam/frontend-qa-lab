@@ -28,7 +28,6 @@ import type { AgentStep } from "../../runs/types/scenario.types.js";
 import {
   createBrowserContext,
   createPage,
-  launchBrowser,
 } from "../../../browser/browser-manager.js";
 import { env } from "../../../config/env.js";
 import { blockPrivateRequests } from "../../../security/block-private-requests.js";
@@ -178,8 +177,4 @@ export async function createAgentRuntime(
     await context.close();
     throw error;
   }
-}
-
-export async function launchAgentBrowser(): Promise<Browser> {
-  return launchBrowser();
 }

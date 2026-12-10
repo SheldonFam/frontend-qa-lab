@@ -6,5 +6,3 @@ export const rerunInputSchema = z.toZod<RerunInput>()(
     scope: z.enum(["all", "failed"]),
   }),
 );
-
-export type { RerunInput };

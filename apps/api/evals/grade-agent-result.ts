@@ -1,6 +1,6 @@
 import type { ScenarioResult } from "@frontend-qa-lab/contracts";
 
-export interface AgentGrade {
+interface AgentGrade {
   correct: boolean;
   reason: string | null;
 }

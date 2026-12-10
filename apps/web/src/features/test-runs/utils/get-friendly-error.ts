@@ -1,4 +1,4 @@
-export interface FriendlyError {
+interface FriendlyError {
   message: string;
   technicalDetails: string | null;
 }

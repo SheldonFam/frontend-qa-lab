@@ -1,6 +1,6 @@
 import type { ApiAgentStep } from "../../../types/api";
 
-export interface StepOutcome {
+interface StepOutcome {
   label: string;
   color: string;
 }

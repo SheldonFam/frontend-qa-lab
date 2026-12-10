@@ -4,7 +4,7 @@ import { getFailedCheckTexts } from "./get-failed-check-texts";
 import { getFriendlyError } from "./get-friendly-error";
 import { getScenarioLabel } from "./get-scenario-label";
 
-export interface OpenProblem {
+interface OpenProblem {
   scenarioId: string;
   scenarioLabel: string;
   text: string;

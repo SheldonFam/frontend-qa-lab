@@ -12,7 +12,7 @@ export type FailureAnalysisInput = {
   result: ScenarioResult;
 };
 
-export type FailureAnalysisPrompt = {
+type FailureAnalysisPrompt = {
   systemPrompt: string;
   userPrompt: string;
 };

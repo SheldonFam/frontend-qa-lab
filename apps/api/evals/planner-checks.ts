@@ -6,7 +6,7 @@ import type {
 
 type StepAction = TestPlanStep["action"];
 
-export interface StepMatcher {
+interface StepMatcher {
   actions: StepAction[];
   text?: string;
 }

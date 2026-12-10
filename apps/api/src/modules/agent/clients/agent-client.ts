@@ -27,7 +27,7 @@ export type AgentToolDefinition = {
 };
 
 // 3. Tool call returned by the LLM
-export type AgentToolCall = {
+type AgentToolCall = {
   id: string;
   name: string;
   arguments: unknown;

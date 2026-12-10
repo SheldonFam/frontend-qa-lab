@@ -4,7 +4,7 @@ import { getScenarioLabel } from "./get-scenario-label";
 
 type ScenarioStatus = ApiTestScenario["status"];
 
-export interface ComparisonRow {
+interface ComparisonRow {
   scenarioId: string;
   scenarioLabel: string;
   firstRunStatus: ScenarioStatus | null;
