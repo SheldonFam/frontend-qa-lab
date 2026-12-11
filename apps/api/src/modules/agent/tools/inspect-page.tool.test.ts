@@ -65,8 +65,8 @@ describe("inspectPageTool", () => {
     expect(result.data.title).toBe("Login Page");
 
     expect(result.data.headings).toEqual([
-      { level: 1, text: "Welcome Back" },
-      { level: 2, text: "Sign in to your account" },
+      { level: 1, name: "Welcome Back" },
+      { level: 2, name: "Sign in to your account" },
     ]);
 
     expect(result.data.buttons).toEqual([
@@ -249,6 +249,37 @@ describe("inspectPageTool", () => {
     }
   });
 
+  it("should give headings the same names that assert_visible uses", async () => {
+    await page.setContent(`
+      <h1>Broken Images</h1>
+      <h2 aria-label="Shop by category">Categories</h2>
+      <div role="heading" aria-level="3">Latest news</div>
+      <h4 style="display: none">Hidden heading</h4>
+      <h5></h5>
+    `);
+
+    const result = await inspectPageTool.execute({}, { page });
+
+    if (!result.success) {
+      throw new Error(result.error.message);
+    }
+
+    expect(result.data.headings).toEqual([
+      { level: 1, name: "Broken Images" },
+      { level: 2, name: "Shop by category" },
+      { level: 3, name: "Latest news" },
+    ]);
+
+    for (const heading of result.data.headings) {
+      const matchingHeadings = page.getByRole("heading", {
+        name: heading.name,
+        exact: true,
+      });
+
+      expect(await matchingHeadings.count()).toBe(1);
+    }
+  });
+
   it("should find buttons and links inside menus and lists", async () => {
     await page.setContent(`
       <nav aria-label="Main menu">
@@ -413,6 +444,7 @@ describe("inspectPageTool", () => {
       throw new Error(result.error.message);
     }
 
+    expect(result.data.headings).toEqual([]);
     expect(result.data.buttons).toEqual([]);
     expect(result.data.links).toEqual([]);
 

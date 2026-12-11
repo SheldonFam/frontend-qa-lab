@@ -40,6 +40,21 @@ describe("buildAgentMessages", () => {
     expect(systemMessage?.content).toContain("Do not try other guessed names");
   });
 
+  it("should give the agent an example and forbid using the plan's description as a name", () => {
+    const [systemMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    expect(systemMessage?.content).toContain(
+      'if the plan says "the Broken Images heading" and inspect_page lists a heading named "Broken Images", check the heading named "Broken Images"',
+    );
+    expect(systemMessage?.content).toContain(
+      "Never use the plan's description as a name",
+    );
+  });
+
   it("should tell the agent not to say whether the test passed", () => {
     const [systemMessage] = buildAgentMessages(
       "https://example.com",
