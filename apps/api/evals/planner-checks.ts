@@ -18,6 +18,8 @@ export interface PlanCheck {
 
 const SEPARATORS = /[\s._-]/g;
 
+const CSS_SELECTOR_SIGNS = /[[\]=>]|:contains\(|^[#.][\w-]/;
+
 function normalizeText(text: string): string {
   return text.toLowerCase().replace(SEPARATORS, "");
 }
@@ -194,6 +196,21 @@ export function navigatesOnlyTo(
         const path = getPath(step.target, targetUrl);
 
         return path !== null && allowedPaths.includes(path);
+      }),
+  };
+}
+
+export function usesPlainWordTargets(): PlanCheck {
+  return {
+    description: "Describes targets in plain words, without CSS selectors",
+    isMet: (testPlan) =>
+      testPlan.steps.every((step) => {
+        // A navigate target is an address, which may contain = or # on purpose
+        if (step.action === "navigate" || !("target" in step)) {
+          return true;
+        }
+
+        return !CSS_SELECTOR_SIGNS.test(step.target);
       }),
   };
 }

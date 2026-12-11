@@ -8,6 +8,7 @@ import {
   hasStepLimitedTo,
   hasStepsInOrder,
   navigatesOnlyTo,
+  usesPlainWordTargets,
 } from "./planner-checks.js";
 
 function createPlan(steps: TestPlanStep[]): TestPlan {
@@ -205,5 +206,48 @@ describe("navigatesOnlyTo", () => {
     ]);
 
     expect(check.isMet(plan)).toBe(false);
+  });
+});
+
+describe("usesPlainWordTargets", () => {
+  const check = usesPlainWordTargets();
+
+  it("should pass when every target is written in plain words", () => {
+    const plan = createPlan([
+      { id: "step-1", action: "click", target: "the Get started link" },
+      {
+        id: "step-2",
+        action: "assert_visible",
+        target: "the GitHub icon link in the top bar",
+      },
+    ]);
+
+    expect(check.isMet(plan)).toBe(true);
+  });
+
+  it("should fail when a target is a CSS selector", () => {
+    const selectors = [
+      "a[aria-label='GitHub']",
+      "a:contains('Get started')",
+      "nav > a",
+      "#login-button",
+      ".btn-primary",
+    ];
+
+    for (const selector of selectors) {
+      const plan = createPlan([
+        { id: "step-1", action: "assert_visible", target: selector },
+      ]);
+
+      expect(check.isMet(plan)).toBe(false);
+    }
+  });
+
+  it("should allow = and # in a navigate address", () => {
+    const plan = createPlan([
+      { id: "step-1", action: "navigate", target: "/search?q=shoes#results" },
+    ]);
+
+    expect(check.isMet(plan)).toBe(true);
   });
 });

@@ -67,6 +67,24 @@ describe("buildPlannerPrompt", () => {
       "Do not add navigate steps to the configured routes",
     );
   });
+
+  it("should tell the planner to describe targets in plain words and not guess addresses", () => {
+    const result = buildPlannerPrompt({
+      targetUrl: "https://example.com",
+      languages: ["en"],
+      routes: ["/"],
+      viewports: [{ name: "Desktop", width: 1440, height: 900 }],
+      requirements: "Check that the GitHub icon link is visible",
+    });
+
+    expect(result.systemPrompt).toContain(
+      "You cannot see the website, so write each target in plain words",
+    );
+    expect(result.systemPrompt).toContain("Never write CSS selectors");
+    expect(result.systemPrompt).toContain(
+      "Only use assert_url when the requirements give the address to check",
+    );
+  });
 });
 
 type RunInputInPrompt = {

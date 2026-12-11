@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+
+import type { TestPlan } from "../../planner/schemas/test-plan.schema.js";
+import type { TestScenario } from "../../runs/types/scenario.types.js";
+
+import { buildAgentMessages } from "./build-agent-messages.js";
+
+const scenario: TestScenario = {
+  id: "scenario-1",
+  language: "en",
+  route: "/",
+  viewport: { name: "desktop", width: 1440, height: 900 },
+  status: "pending",
+};
+
+const testPlan: TestPlan = {
+  id: "plan-1",
+  name: "Home page checks",
+  description: "Check the top bar",
+  steps: [
+    {
+      id: "step-1",
+      action: "assert_visible",
+      target: "the GitHub icon link in the top bar",
+    },
+  ],
+};
+
+describe("buildAgentMessages", () => {
+  it("should tell the agent to use the names that inspect_page lists", () => {
+    const [systemMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    expect(systemMessage?.content).toContain(
+      "use its name exactly as listed there",
+    );
+    expect(systemMessage?.content).toContain("Do not try other guessed names");
+  });
+
+  it("should tell the agent not to say whether the test passed", () => {
+    const [systemMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    expect(systemMessage?.content).toContain(
+      "Do not say whether the test passed or failed overall",
+    );
+  });
+
+  it("should send the test plan and the scenario to the agent", () => {
+    const [, userMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    expect(userMessage?.content).toContain(
+      "the GitHub icon link in the top bar",
+    );
+    expect(userMessage?.content).toContain('"route":"/"');
+  });
+});

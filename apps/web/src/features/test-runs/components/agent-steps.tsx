@@ -69,6 +69,10 @@ export function AgentSteps({ steps, summary }: AgentStepsProps) {
           <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
             {summary}
           </Text>
+
+          <Text size="xs" c="dimmed">
+            Written by AI. The assertions decide pass or fail.
+          </Text>
         </Stack>
       )}
     </Stack>
