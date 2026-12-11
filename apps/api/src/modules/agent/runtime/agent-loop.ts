@@ -54,11 +54,12 @@ export async function runAgentLoop(
       };
     }
 
-    // Keep the assistant's Tool Calls in conversation history
+    // Keep the assistant's Tool Calls and reasoning in conversation history
     conversation.push({
       role: "assistant",
       content: "",
       toolCalls: response.toolCalls,
+      reasoningItems: response.reasoningItems,
     });
 
     // Execute each Tool Call

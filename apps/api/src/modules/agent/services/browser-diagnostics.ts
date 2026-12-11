@@ -33,4 +33,16 @@ export function attachBrowserDiagnostics(
       `${request.method()} ${shortenText(request.url())} - ${failure?.errorText ?? "Unknown error"}`,
     );
   });
+
+  // "requestfailed" only covers requests with no response, so 404 and 500 responses are collected here
+  page.on("response", (response) => {
+    if (response.status() < 400) {
+      return;
+    }
+
+    addSavedItem(
+      diagnostics.failedRequests,
+      `${response.request().method()} ${shortenText(response.url())} - ${response.status()} ${response.statusText()}`,
+    );
+  });
 }

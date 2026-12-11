@@ -1,3 +1,4 @@
+import { createServer, type Server } from "node:http";
 import {
   afterAll,
   beforeAll,
@@ -15,12 +16,58 @@ import {
   createBrowserDiagnostics,
 } from "./browser-diagnostics.js";
 
+function createTestServer(): Server {
+  return createServer((request, response) => {
+    if (request.url === "/") {
+      response.setHeader("content-type", "text/html");
+      response.end("<p>Working page</p>");
+      return;
+    }
+
+    if (request.url === "/page-with-missing-image") {
+      response.setHeader("content-type", "text/html");
+      response.end('<img src="/missing.png" alt="">');
+      return;
+    }
+
+    if (request.url === "/ok.png") {
+      response.end("image");
+      return;
+    }
+
+    if (request.url === "/api/broken") {
+      response.statusCode = 500;
+      response.end("Server error");
+      return;
+    }
+
+    response.statusCode = 404;
+    response.end("Not found");
+  });
+}
+
 describe("browser diagnostics", () => {
+  let server: Server;
+  let baseUrl: string;
   let browser: Browser;
   let context: BrowserContext;
   let page: Page;
 
   beforeAll(async () => {
+    server = createTestServer();
+
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+
+    const address = server.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Unable to get the test server address");
+    }
+
+    baseUrl = `http://127.0.0.1:${address.port}`;
     browser = await launchBrowser();
   });
 
@@ -35,6 +82,7 @@ describe("browser diagnostics", () => {
 
   afterAll(async () => {
     await browser.close();
+    server.close();
   });
 
   it("should create empty diagnostics", () => {
@@ -77,16 +125,14 @@ describe("browser diagnostics", () => {
     expect(diagnostics.pageErrors).toContain("Runtime error");
   });
 
-  it("should collect failed network requests", async () => {
+  it("should collect requests that got no response", async () => {
     const diagnostics = createBrowserDiagnostics();
 
     attachBrowserDiagnostics(page, diagnostics);
 
-    await page.route("https://example.com/failed-resource", (route) =>
-      route.abort(),
-    );
+    await page.route(`${baseUrl}/failed-resource`, (route) => route.abort());
 
-    await page.goto("https://example.com");
+    await page.goto(`${baseUrl}/`);
 
     const failedRequestPromise = page.waitForEvent("requestfailed");
 
@@ -96,9 +142,43 @@ describe("browser diagnostics", () => {
 
     await failedRequestPromise;
 
-    expect(diagnostics.failedRequests).toHaveLength(1);
-    expect(diagnostics.failedRequests[0]).toContain(
-      "https://example.com/failed-resource",
-    );
+    expect(diagnostics.failedRequests).toEqual([
+      `GET ${baseUrl}/failed-resource - net::ERR_FAILED`,
+    ]);
+  });
+
+  it("should collect responses with an error status", async () => {
+    const diagnostics = createBrowserDiagnostics();
+
+    attachBrowserDiagnostics(page, diagnostics);
+
+    await page.goto(`${baseUrl}/page-with-missing-image`);
+
+    const brokenApiResponse = page.waitForResponse(`${baseUrl}/api/broken`);
+    const workingImageResponse = page.waitForResponse(`${baseUrl}/ok.png`);
+
+    await page.evaluate(async () => {
+      await fetch("/api/broken");
+      await fetch("/ok.png");
+    });
+
+    await brokenApiResponse;
+    await workingImageResponse;
+
+    expect(diagnostics.failedRequests).toEqual([
+      `GET ${baseUrl}/missing.png - 404 Not Found`,
+      `GET ${baseUrl}/api/broken - 500 Internal Server Error`,
+    ]);
+  });
+
+  it("should collect nothing for a page that loads without errors", async () => {
+    const diagnostics = createBrowserDiagnostics();
+
+    attachBrowserDiagnostics(page, diagnostics);
+
+    await page.goto(`${baseUrl}/`);
+    await page.waitForLoadState("networkidle");
+
+    expect(diagnostics.failedRequests).toEqual([]);
   });
 });

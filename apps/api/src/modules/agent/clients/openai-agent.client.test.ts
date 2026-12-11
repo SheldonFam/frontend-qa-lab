@@ -65,7 +65,101 @@ describe("openAIAgentClient", () => {
           arguments: {},
         },
       ],
+      reasoningItems: [],
     });
+  });
+
+  it("should return the reasoning that came with the tool calls", async () => {
+    const reasoningItem = {
+      type: "reasoning",
+      id: "reasoning-1",
+      summary: [],
+      content: [
+        { type: "reasoning_text", text: "I should inspect the page first." },
+      ],
+    };
+
+    const mockOpenAI = createMockOpenAI({
+      id: "response-4",
+      status: "completed",
+      output: [
+        reasoningItem,
+        {
+          type: "function_call",
+          call_id: "call-1",
+          name: "inspect_page",
+          arguments: "{}",
+        },
+      ],
+      output_text: "",
+    });
+
+    const client = createOpenAIAgentClient(mockOpenAI, "test-model");
+
+    const result = await client.generateResponse({
+      messages: [{ role: "user", content: "Inspect the login page." }],
+      tools: [],
+    });
+
+    expect(result).toMatchObject({
+      type: "tool_calls",
+      reasoningItems: [reasoningItem],
+    });
+  });
+
+  it("should send the reasoning back before the tool calls it belongs to", async () => {
+    const reasoningItem = {
+      type: "reasoning" as const,
+      id: "reasoning-1",
+      summary: [],
+      content: [
+        {
+          type: "reasoning_text" as const,
+          text: "I should inspect the page first.",
+        },
+      ],
+    };
+
+    const mockOpenAI = createMockOpenAI({
+      id: "response-5",
+      status: "completed",
+      output: [],
+      output_text: "The login page is working.",
+    });
+
+    const client = createOpenAIAgentClient(mockOpenAI, "test-model");
+
+    await client.generateResponse({
+      messages: [
+        { role: "user", content: "Inspect the login page." },
+        {
+          role: "assistant",
+          content: "",
+          toolCalls: [{ id: "call-1", name: "inspect_page", arguments: {} }],
+          reasoningItems: [reasoningItem],
+        },
+        { role: "tool", toolCallId: "call-1", content: '{"success":true}' },
+      ],
+      tools: [],
+    });
+
+    const request = vi.mocked(mockOpenAI.responses.create).mock.calls[0][0];
+
+    expect(request.input).toEqual([
+      { role: "user", content: "Inspect the login page." },
+      reasoningItem,
+      {
+        type: "function_call",
+        call_id: "call-1",
+        name: "inspect_page",
+        arguments: "{}",
+      },
+      {
+        type: "function_call_output",
+        call_id: "call-1",
+        output: '{"success":true}',
+      },
+    ]);
   });
 
   it("should return final answer when OpenAI finishes", async () => {

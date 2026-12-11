@@ -136,6 +136,54 @@ describe("runAgentLoop", () => {
     });
   });
 
+  it("should pass the reasoning that came with the tool calls to the next turn", async () => {
+    const reasoningItem = {
+      type: "reasoning" as const,
+      id: "reasoning-1",
+      summary: [],
+    };
+
+    const responses: AgentClientResponse[] = [
+      {
+        type: "tool_calls",
+        toolCalls: [{ id: "call_001", name: "inspect_page", arguments: {} }],
+        reasoningItems: [reasoningItem],
+      },
+      {
+        type: "final",
+        message: "The page is working.",
+      },
+    ];
+
+    const generateResponse = vi.fn(
+      async (_input: AgentClientInput): Promise<AgentClientResponse> => {
+        const response = responses.shift();
+
+        if (!response) {
+          throw new Error("No mock response available");
+        }
+
+        return response;
+      },
+    );
+
+    await runAgentLoop({
+      client: { generateResponse },
+      messages: [{ role: "user", content: "Inspect the page." }],
+      tools: [],
+      executeTool: async () => ({ success: true, data: {}, error: null }),
+      maxSteps: 5,
+    });
+
+    const secondTurnMessages = generateResponse.mock.calls[1][0].messages;
+
+    expect(secondTurnMessages[1]).toMatchObject({
+      role: "assistant",
+      toolCalls: [{ id: "call_001" }],
+      reasoningItems: [reasoningItem],
+    });
+  });
+
   it("should stop when maxSteps is reached", async () => {
     const client: AgentClient = {
       generateResponse: vi.fn(async (): Promise<AgentClientResponse> => ({

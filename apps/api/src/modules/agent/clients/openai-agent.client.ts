@@ -49,6 +49,11 @@ export function createOpenAIAgentClient(
 
         if (message.role === "assistant") {
           if (message.toolCalls?.length) {
+            // Reasoning models need their earlier reasoning sent back together with the tool calls
+            if (message.reasoningItems) {
+              input.push(...message.reasoningItems);
+            }
+
             for (const toolCall of message.toolCalls) {
               input.push({
                 type: "function_call",
@@ -106,9 +111,14 @@ export function createOpenAIAgentClient(
           arguments: JSON.parse(call.arguments) as unknown,
         }));
 
+        const reasoningItems = response.output.filter(
+          (item) => item.type === "reasoning",
+        );
+
         return {
           type: "tool_calls" as const,
           toolCalls,
+          reasoningItems,
         };
       }
 

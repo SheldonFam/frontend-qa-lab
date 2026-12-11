@@ -62,6 +62,55 @@ describe("fillInputTool", () => {
     expect(actualValue).toBe("test@example.com");
   });
 
+  it("should ignore capital letters in the label", async () => {
+    await page.setContent(`
+      <html>
+        <body>
+          <label for="email">Email</label>
+          <input id="email" type="email" />
+        </body>
+      </html>
+    `);
+
+    const result = await fillInputTool.execute(
+      { name: "email", value: "test@example.com" },
+      { page },
+    );
+
+    expect(result.success).toBe(true);
+
+    const actualValue = await page.locator("#email").inputValue();
+
+    expect(actualValue).toBe("test@example.com");
+  });
+
+  it("should match the whole label, not part of a longer label", async () => {
+    await page.setContent(`
+      <html>
+        <body>
+          <label for="email">Email</label>
+          <input id="email" type="email" />
+
+          <label for="confirm-email">Confirm email</label>
+          <input id="confirm-email" type="email" />
+        </body>
+      </html>
+    `);
+
+    const result = await fillInputTool.execute(
+      { name: "email", value: "test@example.com" },
+      { page },
+    );
+
+    expect(result.success).toBe(true);
+
+    const emailValue = await page.locator("#email").inputValue();
+    const confirmEmailValue = await page.locator("#confirm-email").inputValue();
+
+    expect(emailValue).toBe("test@example.com");
+    expect(confirmEmailValue).toBe("");
+  });
+
   it("should fill a password input successfully", async () => {
     await page.setContent(`
       <html>
