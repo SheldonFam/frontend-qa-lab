@@ -53,6 +53,11 @@ const assertUrlStepSchema = z.strictObject({
   scope: testPlanStepScopeSchema.optional(),
 });
 
+const assertImagesLoadedStepSchema = z.strictObject({
+  action: z.literal("assert_images_loaded"),
+  scope: testPlanStepScopeSchema.optional(),
+});
+
 // 3. Combine Supported Actions
 const testPlanStepSchema = z.discriminatedUnion("action", [
   navigateStepSchema,
@@ -61,6 +66,7 @@ const testPlanStepSchema = z.discriminatedUnion("action", [
   assertVisibleStepSchema,
   assertTextStepSchema,
   assertUrlStepSchema,
+  assertImagesLoadedStepSchema,
 ]);
 
 const testPlanStepWithIdSchema = z.discriminatedUnion("action", [
@@ -70,6 +76,7 @@ const testPlanStepWithIdSchema = z.discriminatedUnion("action", [
   assertVisibleStepSchema.extend({ id: z.string() }),
   assertTextStepSchema.extend({ id: z.string() }),
   assertUrlStepSchema.extend({ id: z.string() }),
+  assertImagesLoadedStepSchema.extend({ id: z.string() }),
 ]);
 
 // 4. TestPlan Schemas

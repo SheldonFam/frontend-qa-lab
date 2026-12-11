@@ -27,6 +27,7 @@ const allowedTools = [
   "assert_visible",
   "assert_text",
   "assert_url",
+  "assert_images_loaded",
   "take_screenshot",
   "get_console_errors",
   "get_failed_requests",

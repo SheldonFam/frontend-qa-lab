@@ -35,6 +35,26 @@ describe("buildAssertions", () => {
     });
   });
 
+  it("should count the image check as a check", () => {
+    const result = buildAssertions([
+      createSuccess("assert_images_loaded", {
+        passed: false,
+        brokenImages: ["https://example.com/missing.png"],
+      }),
+    ]);
+
+    expect(result.assertions).toEqual([
+      {
+        name: "assert_images_loaded",
+        passed: false,
+        message: JSON.stringify({
+          passed: false,
+          brokenImages: ["https://example.com/missing.png"],
+        }),
+      },
+    ]);
+  });
+
   it("should ignore tools that are not assertions", () => {
     const result = buildAssertions([
       createSuccess("inspect_page", { title: "Home" }),

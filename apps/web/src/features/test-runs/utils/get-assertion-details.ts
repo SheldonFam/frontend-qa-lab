@@ -9,6 +9,14 @@ export function toText(value: unknown): string {
     return value;
   }
 
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return "none";
+    }
+
+    return value.map((item) => toText(item)).join(", ");
+  }
+
   return JSON.stringify(value);
 }
 

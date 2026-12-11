@@ -4,6 +4,7 @@ import type { Tool } from "../types/tool.types.js";
 import { isRecord } from "../utils/is-record.js";
 
 const MAX_LINKS = 50;
+const MAX_IMAGES = 50;
 
 type InspectPageResult = {
   url: string;
@@ -19,6 +20,9 @@ type InspectPageResult = {
   links: {
     name: string;
     href: string | null;
+  }[];
+  images: {
+    name: string;
   }[];
   metadata: {
     totalLinks: number;
@@ -38,15 +42,13 @@ type InspectPageResult = {
   }[];
 };
 
-type ButtonsAndLinks = {
+type PageItems = {
   buttons: InspectPageResult["buttons"];
   links: InspectPageResult["links"];
+  images: InspectPageResult["images"];
 };
 
-function collectButtonsAndLinks(
-  nodes: unknown,
-  buttonsAndLinks: ButtonsAndLinks,
-): void {
+function collectPageItems(nodes: unknown, pageItems: PageItems): void {
   if (!Array.isArray(nodes)) {
     return;
   }
@@ -59,20 +61,24 @@ function collectButtonsAndLinks(
     const name = typeof node.name === "string" ? node.name : "";
 
     if (node.role === "button") {
-      buttonsAndLinks.buttons.push({
+      pageItems.buttons.push({
         name,
         disabled: node.disabled === true,
       });
     }
 
     if (node.role === "link" && name.length > 0) {
-      buttonsAndLinks.links.push({
+      pageItems.links.push({
         name,
         href: typeof node.url === "string" ? node.url : null,
       });
     }
 
-    collectButtonsAndLinks(node.children, buttonsAndLinks);
+    if (node.role === "img") {
+      pageItems.images.push({ name });
+    }
+
+    collectPageItems(node.children, pageItems);
   }
 }
 
@@ -102,7 +108,7 @@ export const inspectPageTool: Tool<
 > = {
   name: "inspect_page",
   description:
-    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, and form elements. Button and link names are the names to use with click_element and assert_visible. Hidden buttons and links are not listed.",
+    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, images, and form elements. Button, link and image names are the names to use with click_element and assert_visible. An image with an empty name has no alt text. Hidden buttons, links and images are not listed.",
   parameters: inspectPageParameters,
 
   execute: async (_args, context) => {
@@ -120,9 +126,10 @@ export const inspectPageTool: Tool<
         })),
       );
 
-    const buttonsAndLinks: ButtonsAndLinks = {
+    const pageItems: PageItems = {
       buttons: [],
       links: [],
+      images: [],
     };
 
     // A page that is not HTML, such as an SVG file, has no body and the snapshot would wait 30 seconds for one
@@ -132,14 +139,14 @@ export const inspectPageTool: Tool<
       // Gives the same names that getByRole uses in click_element and assert_visible
       const accessibilityTree = await page.ariaSnapshotJSON();
 
-      collectButtonsAndLinks(accessibilityTree, buttonsAndLinks);
+      collectPageItems(accessibilityTree, pageItems);
     }
 
     const totalLinks = await page.locator("a").count();
     const baseAddress = await page.evaluate(() => document.baseURI);
     const pageOrigin = new URL(url).origin;
 
-    const links = buttonsAndLinks.links.slice(0, MAX_LINKS).map((link) => ({
+    const links = pageItems.links.slice(0, MAX_LINKS).map((link) => ({
       name: link.name,
       href:
         link.href === null
@@ -199,12 +206,13 @@ export const inspectPageTool: Tool<
         url,
         title,
         headings,
-        buttons: buttonsAndLinks.buttons,
+        buttons: pageItems.buttons,
         links,
+        images: pageItems.images.slice(0, MAX_IMAGES),
         metadata: {
           totalLinks,
           collectedLinks: links.length,
-          truncated: buttonsAndLinks.links.length > links.length,
+          truncated: pageItems.links.length > links.length,
         },
         formElements,
       },

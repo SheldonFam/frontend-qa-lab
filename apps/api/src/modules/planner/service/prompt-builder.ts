@@ -41,6 +41,7 @@ Rules:
    - assert_visible
    - assert_text
    - assert_url
+   - assert_images_loaded
 
 2. Do not invent website functionality, routes, languages, or elements.
 
@@ -89,7 +90,10 @@ Rules:
 16. Only use assert_url when the requirements give the address to check.
     If the requirements only name a page, check something on that page with assert_text or assert_visible instead.
 
-17. Return only a structured test plan matching the expected schema.
+17. Use assert_images_loaded when the requirements ask to check that images load or are not broken.
+    It checks every image on the page, so it has no target.
+
+18. Return only a structured test plan matching the expected schema.
 `;
 
   const serializedInput = escapeAngleBrackets(
