@@ -11,7 +11,7 @@ type InspectPageResult = {
   title: string;
   headings: {
     level: number;
-    text: string;
+    name: string;
   }[];
   buttons: {
     name: string;
@@ -43,6 +43,7 @@ type InspectPageResult = {
 };
 
 type PageItems = {
+  headings: InspectPageResult["headings"];
   buttons: InspectPageResult["buttons"];
   links: InspectPageResult["links"];
   images: InspectPageResult["images"];
@@ -59,6 +60,13 @@ function collectPageItems(nodes: unknown, pageItems: PageItems): void {
     }
 
     const name = typeof node.name === "string" ? node.name : "";
+
+    if (node.role === "heading" && name.length > 0) {
+      pageItems.headings.push({
+        level: typeof node.level === "number" ? node.level : 0,
+        name,
+      });
+    }
 
     if (node.role === "button") {
       pageItems.buttons.push({
@@ -108,7 +116,7 @@ export const inspectPageTool: Tool<
 > = {
   name: "inspect_page",
   description:
-    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, images, and form elements. Button, link and image names are the names to use with click_element and assert_visible. An image with an empty name has no alt text. Hidden buttons, links and images are not listed.",
+    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, images, and form elements. Heading, button, link and image names are the names to use with click_element and assert_visible. An image with an empty name has no alt text. Hidden headings, buttons, links and images are not listed.",
   parameters: inspectPageParameters,
 
   execute: async (_args, context) => {
@@ -117,16 +125,8 @@ export const inspectPageTool: Tool<
     const url = page.url();
     const title = await page.title();
 
-    const headings = await page
-      .locator("h1, h2, h3, h4, h5, h6")
-      .evaluateAll((elements) =>
-        elements.map((element) => ({
-          level: Number(element.tagName.substring(1)),
-          text: element.textContent?.trim() ?? "",
-        })),
-      );
-
     const pageItems: PageItems = {
+      headings: [],
       buttons: [],
       links: [],
       images: [],
@@ -205,7 +205,7 @@ export const inspectPageTool: Tool<
       data: {
         url,
         title,
-        headings,
+        headings: pageItems.headings,
         buttons: pageItems.buttons,
         links,
         images: pageItems.images.slice(0, MAX_IMAGES),
