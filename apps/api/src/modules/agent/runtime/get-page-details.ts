@@ -42,7 +42,7 @@ export function getPageDetails(inspection: ToolResult<unknown>): PageDetails {
         }
 
         if (
-          typeof button.text !== "string" ||
+          typeof button.name !== "string" ||
           typeof button.disabled !== "boolean"
         ) {
           return [];
@@ -50,7 +50,7 @@ export function getPageDetails(inspection: ToolResult<unknown>): PageDetails {
 
         return [
           {
-            text: shortenText(button.text),
+            text: shortenText(button.name),
             disabled: button.disabled,
           },
         ];

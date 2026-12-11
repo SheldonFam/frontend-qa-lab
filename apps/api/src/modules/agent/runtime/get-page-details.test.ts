@@ -34,7 +34,7 @@ describe("getPageDetails", () => {
         title: "Login",
         buttons: [
           {
-            text: "Sign in",
+            name: "Sign in",
             disabled: false,
           },
         ],
@@ -75,7 +75,7 @@ describe("getPageDetails", () => {
     const buttons = Array.from(
       { length: MAX_SAVED_ITEMS + 30 },
       (_value, index) => ({
-        text: `Button ${index + 1}`,
+        name: `Button ${index + 1}`,
         disabled: false,
       }),
     );
@@ -120,7 +120,7 @@ describe("getPageDetails", () => {
         title: longText,
         buttons: [
           {
-            text: longText,
+            name: longText,
             disabled: false,
           },
         ],

@@ -61,8 +61,7 @@ export function createMockAgentClient(): AgentClient {
         const hasLoginButton = data.buttons.some(
           (button: unknown) =>
             isRecord(button) &&
-            button.text === "Login" &&
-            button.isVisible === true &&
+            button.name === "Login" &&
             button.disabled === false,
         );
 

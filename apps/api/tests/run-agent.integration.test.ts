@@ -65,8 +65,8 @@ const mockAgentClient: AgentClient = {
           (link: unknown) =>
             typeof link === "object" &&
             link !== null &&
-            "text" in link &&
-            link.text === "Learn more",
+            "name" in link &&
+            link.name === "Learn more",
         );
 
         if (hasLearnMoreLink) {

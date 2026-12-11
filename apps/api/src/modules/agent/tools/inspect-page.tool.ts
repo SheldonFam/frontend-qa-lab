@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Tool } from "../types/tool.types.js";
+import { isRecord } from "../utils/is-record.js";
 
 const MAX_LINKS = 50;
 
@@ -12,13 +13,11 @@ type InspectPageResult = {
     text: string;
   }[];
   buttons: {
-    text: string;
-    type: string;
+    name: string;
     disabled: boolean;
-    isVisible: boolean;
   }[];
   links: {
-    text: string;
+    name: string;
     href: string | null;
   }[];
   metadata: {
@@ -39,6 +38,62 @@ type InspectPageResult = {
   }[];
 };
 
+type ButtonsAndLinks = {
+  buttons: InspectPageResult["buttons"];
+  links: InspectPageResult["links"];
+};
+
+function collectButtonsAndLinks(
+  nodes: unknown,
+  buttonsAndLinks: ButtonsAndLinks,
+): void {
+  if (!Array.isArray(nodes)) {
+    return;
+  }
+
+  for (const node of nodes) {
+    if (!isRecord(node)) {
+      continue;
+    }
+
+    const name = typeof node.name === "string" ? node.name : "";
+
+    if (node.role === "button") {
+      buttonsAndLinks.buttons.push({
+        name,
+        disabled: node.disabled === true,
+      });
+    }
+
+    if (node.role === "link" && name.length > 0) {
+      buttonsAndLinks.links.push({
+        name,
+        href: typeof node.url === "string" ? node.url : null,
+      });
+    }
+
+    collectButtonsAndLinks(node.children, buttonsAndLinks);
+  }
+}
+
+function shortenLinkAddress(
+  linkAddress: string,
+  baseAddress: string,
+  pageOrigin: string,
+): string {
+  if (!URL.canParse(linkAddress, baseAddress)) {
+    return linkAddress;
+  }
+
+  const fullAddress = new URL(linkAddress, baseAddress);
+
+  if (fullAddress.origin === pageOrigin) {
+    return `${fullAddress.pathname}${fullAddress.search}${fullAddress.hash}`;
+  }
+
+  return fullAddress.href;
+}
+
 const inspectPageParameters = z.strictObject({});
 
 export const inspectPageTool: Tool<
@@ -47,7 +102,7 @@ export const inspectPageTool: Tool<
 > = {
   name: "inspect_page",
   description:
-    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, and form elements.",
+    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, and form elements. Button and link names are the names to use with click_element and assert_visible. Hidden buttons and links are not listed.",
   parameters: inspectPageParameters,
 
   execute: async (_args, context) => {
@@ -65,58 +120,32 @@ export const inspectPageTool: Tool<
         })),
       );
 
-    const buttons = await page.locator("button").evaluateAll((elements) =>
-      elements.map((element) => {
-        const button = element as HTMLButtonElement;
-        const style = window.getComputedStyle(button);
-        const rect = button.getBoundingClientRect();
+    const buttonsAndLinks: ButtonsAndLinks = {
+      buttons: [],
+      links: [],
+    };
 
-        return {
-          text: button.textContent?.trim() ?? "",
-          type: button.type,
-          disabled: button.disabled,
-          isVisible:
-            rect.width > 0 &&
-            rect.height > 0 &&
-            style.visibility !== "hidden" &&
-            style.visibility !== "collapse",
-        };
-      }),
-    );
+    // A page that is not HTML, such as an SVG file, has no body and the snapshot would wait 30 seconds for one
+    const hasBody = (await page.locator("body").count()) > 0;
+
+    if (hasBody) {
+      // Gives the same names that getByRole uses in click_element and assert_visible
+      const accessibilityTree = await page.ariaSnapshotJSON();
+
+      collectButtonsAndLinks(accessibilityTree, buttonsAndLinks);
+    }
 
     const totalLinks = await page.locator("a").count();
+    const baseAddress = await page.evaluate(() => document.baseURI);
+    const pageOrigin = new URL(url).origin;
 
-    const visibleLinks = await page.locator("a").evaluateAll((elements) =>
-      elements.flatMap((element) => {
-        const link = element as HTMLAnchorElement;
-        const style = window.getComputedStyle(link);
-        const rect = link.getBoundingClientRect();
-        const text = link.textContent?.trim() ?? "";
-
-        const isVisible =
-          rect.width > 0 &&
-          rect.height > 0 &&
-          style.visibility !== "hidden" &&
-          style.visibility !== "collapse";
-
-        if (!isVisible || text.length === 0) {
-          return [];
-        }
-
-        const isSameWebsite = link.origin === window.location.origin;
-
-        return [
-          {
-            text,
-            href: isSameWebsite
-              ? `${link.pathname}${link.search}${link.hash}`
-              : link.href || null,
-          },
-        ];
-      }),
-    );
-
-    const links = visibleLinks.slice(0, MAX_LINKS);
+    const links = buttonsAndLinks.links.slice(0, MAX_LINKS).map((link) => ({
+      name: link.name,
+      href:
+        link.href === null
+          ? null
+          : shortenLinkAddress(link.href, baseAddress, pageOrigin),
+    }));
 
     const formElements = await page
       .locator("input:visible, textarea:visible, select:visible")
@@ -170,12 +199,12 @@ export const inspectPageTool: Tool<
         url,
         title,
         headings,
-        buttons,
+        buttons: buttonsAndLinks.buttons,
         links,
         metadata: {
           totalLinks,
           collectedLinks: links.length,
-          truncated: visibleLinks.length > links.length,
+          truncated: buttonsAndLinks.links.length > links.length,
         },
         formElements,
       },
