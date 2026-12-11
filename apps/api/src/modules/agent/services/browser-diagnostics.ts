@@ -40,9 +40,12 @@ export function attachBrowserDiagnostics(
       return;
     }
 
+    // Some servers send only the number ("404"), so this avoids a trailing space
+    const status = `${response.status()} ${response.statusText()}`.trim();
+
     addSavedItem(
       diagnostics.failedRequests,
-      `${response.request().method()} ${shortenText(response.url())} - ${response.status()} ${response.statusText()}`,
+      `${response.request().method()} ${shortenText(response.url())} - ${status}`,
     );
   });
 }

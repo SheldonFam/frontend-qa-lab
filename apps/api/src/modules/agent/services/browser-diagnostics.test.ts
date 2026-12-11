@@ -41,6 +41,12 @@ function createTestServer(): Server {
       return;
     }
 
+    if (request.url === "/api/no-status-text") {
+      response.writeHead(404, "");
+      response.end("Not found");
+      return;
+    }
+
     response.statusCode = 404;
     response.end("Not found");
   });
@@ -168,6 +174,28 @@ describe("browser diagnostics", () => {
     expect(diagnostics.failedRequests).toEqual([
       `GET ${baseUrl}/missing.png - 404 Not Found`,
       `GET ${baseUrl}/api/broken - 500 Internal Server Error`,
+    ]);
+  });
+
+  it("should not add a trailing space when a response has no status text", async () => {
+    const diagnostics = createBrowserDiagnostics();
+
+    attachBrowserDiagnostics(page, diagnostics);
+
+    await page.goto(`${baseUrl}/`);
+
+    const noStatusTextResponse = page.waitForResponse(
+      `${baseUrl}/api/no-status-text`,
+    );
+
+    await page.evaluate(async () => {
+      await fetch("/api/no-status-text");
+    });
+
+    await noStatusTextResponse;
+
+    expect(diagnostics.failedRequests).toEqual([
+      `GET ${baseUrl}/api/no-status-text - 404`,
     ]);
   });
 
