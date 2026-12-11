@@ -82,7 +82,14 @@ Rules:
 14. Each scenario opens its own route before its steps run.
     Do not add navigate steps to the configured routes.
 
-15. Return only a structured test plan matching the expected schema.
+15. You cannot see the website, so write each target in plain words, using the words from the requirements.
+    For example: "the GitHub icon link in the top bar" or "the Login button".
+    Never write CSS selectors such as a[aria-label='GitHub'] or text=Login, and never guess an element's exact name.
+
+16. Only use assert_url when the requirements give the address to check.
+    If the requirements only name a page, check something on that page with assert_text or assert_visible instead.
+
+17. Return only a structured test plan matching the expected schema.
 `;
 
   const serializedInput = escapeAngleBrackets(

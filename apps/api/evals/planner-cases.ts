@@ -7,6 +7,7 @@ import {
   hasStepLimitedTo,
   hasStepsInOrder,
   navigatesOnlyTo,
+  usesPlainWordTargets,
   type PlanCheck,
 } from "./planner-checks.js";
 
@@ -145,6 +146,31 @@ export const plannerCases: PlannerCase[] = [
     checks: [
       navigatesOnlyTo(TARGET_URL, ["/"]),
       hasStep({ actions: ["assert_visible", "assert_text"] }),
+    ],
+  },
+  {
+    name: "Targets in plain words",
+    input: createInput({
+      requirements:
+        "Check that the GitHub icon link in the top bar and the button that switches between dark and light mode are visible.",
+    }),
+    checks: [
+      usesPlainWordTargets(),
+      hasStep({ actions: ["assert_visible"], text: "github" }),
+    ],
+  },
+  {
+    name: "No made-up address",
+    input: createInput({
+      requirements:
+        "Click the Get started link and check that the Installation page opens.",
+    }),
+    checks: [
+      hasNoStep("assert_url"),
+      hasStepsInOrder([
+        { actions: ["click"], text: "get started" },
+        { actions: ["assert_text", "assert_visible"], text: "installation" },
+      ]),
     ],
   },
   {
