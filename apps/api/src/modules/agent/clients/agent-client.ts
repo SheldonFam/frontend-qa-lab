@@ -1,3 +1,7 @@
+import type OpenAI from "openai";
+
+type AgentReasoningItem = OpenAI.Responses.ResponseReasoningItem;
+
 // 1. Messages sent to the LLM
 export type AgentMessage =
   | {
@@ -12,6 +16,7 @@ export type AgentMessage =
       role: "assistant";
       content: string;
       toolCalls?: AgentToolCall[];
+      reasoningItems?: AgentReasoningItem[];
     }
   | {
       role: "tool";
@@ -38,6 +43,7 @@ export type AgentClientResponse =
   | {
       type: "tool_calls";
       toolCalls: AgentToolCall[];
+      reasoningItems?: AgentReasoningItem[];
     }
   | {
       type: "final";

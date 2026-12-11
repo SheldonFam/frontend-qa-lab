@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Tool } from "../types/tool.types.js";
+import { createNameMatcher } from "../utils/create-name-matcher.js";
 
 const fillInputParameters = z.strictObject({
   name: z.string().trim().min(1),
@@ -16,13 +17,12 @@ export const fillInputTool: Tool<
   FillInputResult
 > = {
   name: "fill_input",
-  description: "Fill a webpage input or textarea using its accessible label.",
+  description:
+    "Fill a webpage input or textarea using its accessible label. Capital letters in the label do not matter.",
   parameters: fillInputParameters,
 
   execute: async ({ name, value }, { page }) => {
-    const element = page.getByLabel(name, {
-      exact: true,
-    });
+    const element = page.getByLabel(createNameMatcher(name));
 
     const count = await element.count();
 

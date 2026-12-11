@@ -14,7 +14,7 @@ export const getFailedRequestsTool: Tool<
 > = {
   name: "get_failed_requests",
   description:
-    "Retrieve failed network requests collected from the current browser page.",
+    "Retrieve failed network requests collected from the current browser page: requests that got no response, and responses with an error status (400 or above).",
   parameters: getFailedRequestsParameters,
 
   execute: async (_args, { diagnostics }) => {
