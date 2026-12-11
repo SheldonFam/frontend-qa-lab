@@ -5,7 +5,6 @@ export type ToolContext = {
   page: Page;
   runId?: string;
   scenarioId?: string;
-  diagnostics?: BrowserDiagnostics;
 };
 
 export type ToolResult<TData> =

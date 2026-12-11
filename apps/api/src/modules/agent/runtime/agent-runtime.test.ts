@@ -168,7 +168,7 @@ describe("Agent Runtime", () => {
         height: 720,
       },
       language: "en",
-      allowedTools: ["get_console_errors"],
+      allowedTools: [],
     });
 
     await runtime.page.evaluate(() => {
@@ -178,16 +178,6 @@ describe("Agent Runtime", () => {
     expect(runtime.diagnostics.consoleErrors).toContain(
       "Runtime diagnostic test",
     );
-
-    const result = await runtime.executeTool("get_console_errors", {});
-
-    expect(result).toMatchObject({
-      success: true,
-      data: {
-        errors: ["Runtime diagnostic test"],
-        total: 1,
-      },
-    });
 
     await runtime.close();
   });

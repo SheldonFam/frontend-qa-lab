@@ -29,8 +29,6 @@ const allowedTools = [
   "assert_url",
   "assert_images_loaded",
   "take_screenshot",
-  "get_console_errors",
-  "get_failed_requests",
 ];
 
 const MAX_AGENT_STEPS = 20;

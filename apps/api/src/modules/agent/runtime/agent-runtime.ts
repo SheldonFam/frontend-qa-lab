@@ -101,7 +101,6 @@ export async function createAgentRuntime(
       page,
       runId: options.runId,
       scenarioId: options.scenarioId,
-      diagnostics,
     };
 
     const executeTool = (
