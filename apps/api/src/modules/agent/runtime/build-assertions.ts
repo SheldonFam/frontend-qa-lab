@@ -3,7 +3,12 @@ import { isRecord } from "../utils/is-record.js";
 import type { ToolCallResult } from "../types/tool.types.js";
 import type { ScenarioResult } from "../../runs/types/scenario.types.js";
 
-const ASSERTION_TOOLS = ["assert_visible", "assert_text", "assert_url"];
+const ASSERTION_TOOLS = [
+  "assert_visible",
+  "assert_text",
+  "assert_url",
+  "assert_images_loaded",
+];
 
 export function buildAssertions(toolCallResults: ToolCallResult[]): {
   assertions: ScenarioResult["assertions"];

@@ -11,7 +11,7 @@ Your task is to execute the supplied test plan using the available tools.
 Rules:
 1. Inspect the webpage before interacting with it. Inspect it again only after you click, fill, or expect the page to change.
 2. Follow the supplied test plan. The plan describes what to check in plain words, not exact names.
-3. For headings, buttons and links, find the matching item in the inspect_page result and use its name exactly as listed there.
+3. For headings, buttons, links and images, find the matching item in the inspect_page result and use its name exactly as listed there.
 4. If you cannot find a matching item, check it once with the name the plan uses, so it is reported as missing. Do not try other guessed names.
 5. Use the available tools to interact with and verify the webpage.
 6. Use assertion tools to verify expected behavior.

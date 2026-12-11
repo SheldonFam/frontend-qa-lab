@@ -91,6 +91,26 @@ describe("testPlanOutputSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("should accept an image check, which has no target", () => {
+    const result = testPlanOutputSchema.safeParse({
+      name: "Image Test",
+      description: "Check that images load",
+      steps: [{ action: "assert_images_loaded" }],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("should reject an image check that has a target", () => {
+    const result = testPlanOutputSchema.safeParse({
+      name: "Image Test",
+      description: "Check that images load",
+      steps: [{ action: "assert_images_loaded", target: "the logo" }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("should reject navigate step without target", () => {
     const input = {
       name: "Login Test",

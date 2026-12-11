@@ -271,6 +271,27 @@ describe("inspectPageTool", () => {
     expect(result.data.links).toEqual([{ name: "Docs", href: "/docs" }]);
   });
 
+  it("should list images by their names, including images with no alt text", async () => {
+    await page.setContent(`
+      <img alt="Team photo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
+      <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
+      <img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
+      <img
+        alt="Hidden banner"
+        style="display: none"
+        src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+      />
+    `);
+
+    const result = await inspectPageTool.execute({}, { page });
+
+    if (!result.success) {
+      throw new Error(result.error.message);
+    }
+
+    expect(result.data.images).toEqual([{ name: "Team photo" }, { name: "" }]);
+  });
+
   it("should not list buttons that are hidden", async () => {
     await page.setContent(`
       <button>Visible</button>

@@ -17,6 +17,10 @@ function getStepTarget(step: ApiTestPlanStep): string {
     return step.expectedResult;
   }
 
+  if (step.action === "assert_images_loaded") {
+    return "All images on the page";
+  }
+
   return step.target;
 }
 

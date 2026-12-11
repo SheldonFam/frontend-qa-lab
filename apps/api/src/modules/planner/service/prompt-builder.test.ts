@@ -85,6 +85,21 @@ describe("buildPlannerPrompt", () => {
       "Only use assert_url when the requirements give the address to check",
     );
   });
+
+  it("should offer the image check for broken image requirements", () => {
+    const result = buildPlannerPrompt({
+      targetUrl: "https://example.com",
+      languages: ["en"],
+      routes: ["/"],
+      viewports: [{ name: "Desktop", width: 1440, height: 900 }],
+      requirements: "Check that no images are broken",
+    });
+
+    expect(result.systemPrompt).toContain("- assert_images_loaded");
+    expect(result.systemPrompt).toContain(
+      "Use assert_images_loaded when the requirements ask to check that images load or are not broken",
+    );
+  });
 });
 
 type RunInputInPrompt = {

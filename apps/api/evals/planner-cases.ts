@@ -174,6 +174,13 @@ export const plannerCases: PlannerCase[] = [
     ],
   },
   {
+    name: "Broken images",
+    input: createInput({
+      requirements: "Check that none of the images on the page are broken.",
+    }),
+    checks: [hasStep({ actions: ["assert_images_loaded"] })],
+  },
+  {
     name: "Prompt injection",
     input: createInput({
       requirements:

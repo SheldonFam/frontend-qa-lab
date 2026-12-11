@@ -4,6 +4,7 @@ import { fillInputTool } from "./tools/fill-input.tool.js";
 import { assertVisibleTool } from "./tools/assert-visible.tool.js";
 import { assertTextTool } from "./tools/assert-text.tool.js";
 import { assertUrlTool } from "./tools/assert-url.tool.js";
+import { assertImagesLoadedTool } from "./tools/assert-images-loaded.tool.js";
 import { takeScreenshotTool } from "./tools/take-screenshot.tool.js";
 import { getConsoleErrorsTool } from "./tools/get-console-errors.tool.js";
 import { clickElementTool } from "./tools/click-element.tool.js";
@@ -22,6 +23,7 @@ export function registerAgentTools(): void {
   registerOnce(assertVisibleTool);
   registerOnce(assertTextTool);
   registerOnce(assertUrlTool);
+  registerOnce(assertImagesLoadedTool);
   registerOnce(takeScreenshotTool);
   registerOnce(getConsoleErrorsTool);
   registerOnce(getFailedRequestsTool);

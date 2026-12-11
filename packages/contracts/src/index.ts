@@ -126,6 +126,9 @@ export type TestPlanStep =
   | (TestPlanStepBase & {
       action: "assert_url";
       expectedResult: string;
+    })
+  | (TestPlanStepBase & {
+      action: "assert_images_loaded";
     });
 
 export interface TestPlan {
