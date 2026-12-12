@@ -6,7 +6,11 @@ import { runs, scenarios } from "../../../database/schema.js";
 
 import { UNFINISHED_RUN_STATUSES } from "../utils/run-status.js";
 
-import type { RerunSource, TestRun } from "../types/run.types.js";
+import type {
+  RerunSource,
+  TestRun,
+  TestRunSummary,
+} from "../types/run.types.js";
 import type { ScenarioResult, TestScenario } from "../types/scenario.types.js";
 
 type RunRow = typeof runs.$inferSelect;
@@ -155,12 +159,60 @@ export const runRepository = {
     return toTestRun(row.run, findScenarioRows(id), row.sourceCreatedAt);
   },
 
-  findAll(): TestRun[] {
-    const rows = selectRunsWithSourceDate().orderBy(runs.createdAt).all();
+  findAllSummaries(): TestRunSummary[] {
+    const runRows = database
+      .select({
+        id: runs.id,
+        targetUrl: runs.targetUrl,
+        status: runs.status,
+        createdAt: runs.createdAt,
+        startedAt: runs.startedAt,
+        completedAt: runs.completedAt,
+      })
+      .from(runs)
+      .orderBy(runs.createdAt)
+      .all();
 
-    return rows.map((row) =>
-      toTestRun(row.run, findScenarioRows(row.run.id), row.sourceCreatedAt),
-    );
+    // One query for the scenarios of every run, which leaves out the large result column
+    const scenarioRows = database
+      .select({
+        runId: scenarios.runId,
+        id: scenarios.id,
+        language: scenarios.language,
+        route: scenarios.route,
+        viewportName: scenarios.viewportName,
+        viewportWidth: scenarios.viewportWidth,
+        viewportHeight: scenarios.viewportHeight,
+        status: scenarios.status,
+      })
+      .from(scenarios)
+      .orderBy(scenarios.position)
+      .all();
+
+    const scenariosByRunId = new Map<string, TestScenario[]>();
+
+    for (const scenarioRow of scenarioRows) {
+      const runScenarios = scenariosByRunId.get(scenarioRow.runId) ?? [];
+
+      runScenarios.push({
+        id: scenarioRow.id,
+        language: scenarioRow.language,
+        route: scenarioRow.route,
+        viewport: {
+          name: scenarioRow.viewportName,
+          width: scenarioRow.viewportWidth,
+          height: scenarioRow.viewportHeight,
+        },
+        status: scenarioRow.status,
+      });
+
+      scenariosByRunId.set(scenarioRow.runId, runScenarios);
+    }
+
+    return runRows.map((runRow) => ({
+      ...runRow,
+      scenarios: scenariosByRunId.get(runRow.id) ?? [],
+    }));
   },
 
   update(

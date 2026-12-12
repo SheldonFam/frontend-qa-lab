@@ -1,4 +1,8 @@
-import type { ApiResponse, TestRun } from "@frontend-qa-lab/contracts";
+import type {
+  ApiResponse,
+  TestRun,
+  TestRunSummary,
+} from "@frontend-qa-lab/contracts";
 import type { Request, RequestHandler } from "express";
 
 import { env } from "../../../config/env.js";
@@ -12,7 +16,7 @@ import {
   cancelRun,
   createRerun,
   createRun,
-  getAllRuns,
+  getRunSummaries,
   getRun,
 } from "../services/run.service.js";
 import { getRunConfiguration } from "../utils/get-run-configuration.js";
@@ -195,13 +199,13 @@ export const getRunController: RequestHandler<
 
 export const getAllRunsController: RequestHandler<
   NoRouteParams,
-  ApiResponse<TestRun[]>
+  ApiResponse<TestRunSummary[]>
 > = (req, res) => {
-  const testRun = getAllRuns();
+  const runSummaries = getRunSummaries();
 
   return res.status(200).json({
     success: true,
-    data: testRun,
+    data: runSummaries,
   });
 };
 

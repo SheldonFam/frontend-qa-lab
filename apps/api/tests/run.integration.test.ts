@@ -246,7 +246,7 @@ describe("Runs API Integration", () => {
 
     expect(launchBrowser).not.toHaveBeenCalled();
     expect(runAgentScenario).not.toHaveBeenCalled();
-    expect(runRepository.findAll()).toHaveLength(0);
+    expect(runRepository.findAllSummaries()).toHaveLength(0);
   });
 
   it("should fill the language marker of a route for each scenario", async () => {
@@ -325,7 +325,7 @@ describe("Runs API Integration", () => {
 
     expect(response.status).toBe(400);
     expect(body.error.code).toBe("VALIDATION_ERROR");
-    expect(runRepository.findAll()).toHaveLength(0);
+    expect(runRepository.findAllSummaries()).toHaveLength(0);
   });
 
   it("should create a run and execute it in the background", async () => {
@@ -685,19 +685,30 @@ describe("Runs API Integration", () => {
     const getBody = await (
       await fetchSignedIn(`${baseUrl}/runs/${rerunId}`)
     ).json();
-    const listBody = await (await fetchSignedIn(`${baseUrl}/runs`)).json();
 
-    const expectedSource = {
+    expect(getBody.data.rerunOf).toEqual({
       runId: sourceRun.id,
       createdAt: sourceRun.createdAt,
       scope: "failed",
-    };
+    });
+  });
 
-    expect(getBody.data.rerunOf).toEqual(expectedSource);
-    expect(listBody.data.map((run: TestRun) => run.rerunOf)).toEqual([
-      null,
-      expectedSource,
+  it("should list runs with only what the runs page shows", async () => {
+    runRepository.create(createTestRun("list-run-001"));
+
+    const listBody = await (await fetchSignedIn(`${baseUrl}/runs`)).json();
+
+    expect(listBody.data).toHaveLength(1);
+    expect(Object.keys(listBody.data[0]).sort()).toEqual([
+      "completedAt",
+      "createdAt",
+      "id",
+      "scenarios",
+      "startedAt",
+      "status",
+      "targetUrl",
     ]);
+    expect(listBody.data[0].id).toBe("list-run-001");
   });
 
   it("should return 404 when running a run that does not exist again", async () => {
@@ -720,7 +731,7 @@ describe("Runs API Integration", () => {
 
     expect(response.status).toBe(409);
     expect(body.error.code).toBe("RUN_NOT_FINISHED");
-    expect(runRepository.findAll()).toHaveLength(1);
+    expect(runRepository.findAllSummaries()).toHaveLength(1);
   });
 
   it("should return 409 when only failed scenarios are asked for but none failed", async () => {
@@ -739,7 +750,7 @@ describe("Runs API Integration", () => {
 
     expect(response.status).toBe(409);
     expect(body.error.code).toBe("NO_FAILED_SCENARIOS");
-    expect(runRepository.findAll()).toHaveLength(1);
+    expect(runRepository.findAllSummaries()).toHaveLength(1);
   });
 
   it("should return 400 when the re-run scope is missing or unknown", async () => {
@@ -753,7 +764,7 @@ describe("Runs API Integration", () => {
       expect(responseBody.error.code).toBe("VALIDATION_ERROR");
     }
 
-    expect(runRepository.findAll()).toHaveLength(1);
+    expect(runRepository.findAllSummaries()).toHaveLength(1);
   });
 
   it("should return 404 when cancelling a run that does not exist", async () => {

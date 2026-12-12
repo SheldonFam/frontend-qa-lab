@@ -5,4 +5,5 @@ export type {
   RunStatus,
   RunUpdate,
   TestRun,
+  TestRunSummary,
 } from "@frontend-qa-lab/contracts";

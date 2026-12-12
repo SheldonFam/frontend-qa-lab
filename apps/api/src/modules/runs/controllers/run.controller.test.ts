@@ -6,7 +6,7 @@ import {
   createRerun,
   createRun,
   executeRun,
-  getAllRuns,
+  getRunSummaries,
   getRun,
 } from "../services/run.service.js";
 
@@ -20,7 +20,7 @@ import {
 
 import type { TestConfiguration } from "../schemas/test-configuration.schema.js";
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
-import type { TestRun } from "../types/run.types.js";
+import type { TestRun, TestRunSummary } from "../types/run.types.js";
 
 import { env } from "../../../config/env.js";
 import { isPublicUrl } from "../../../security/is-public-url.js";
@@ -31,7 +31,7 @@ vi.mock("../services/run.service.js", () => ({
   createRerun: vi.fn(),
   createRun: vi.fn(),
   executeRun: vi.fn(),
-  getAllRuns: vi.fn(),
+  getRunSummaries: vi.fn(),
   getRun: vi.fn(),
 }));
 
@@ -263,46 +263,31 @@ describe("getAllRunsController", () => {
     vi.clearAllMocks();
   });
 
-  it("should return 200 with all runs", () => {
-    // 1. Prepare mock TestRun
-    const mockRun: TestRun = {
-      id: "run-001",
-      targetUrl: "https://example.com",
-      status: "completed",
-      createdAt: new Date().toISOString(),
-      startedAt: new Date().toISOString(),
-      completedAt: new Date().toISOString(),
-      scenarios: [],
-      results: [],
-      requirements: "Test login functionality",
-      testPlan: null,
-      error: null,
-      rerunOf: null,
-      browser: null,
-    };
+  it("should return 200 with the summary of every run", () => {
+    const runSummaries: TestRunSummary[] = [
+      {
+        id: "run-001",
+        targetUrl: "https://example.com",
+        status: "completed",
+        createdAt: new Date().toISOString(),
+        startedAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+        scenarios: [],
+      },
+    ];
 
-    const mockRuns: TestRun[] = [mockRun];
+    vi.mocked(getRunSummaries).mockReturnValue(runSummaries);
 
-    // 2. Mock getAllRuns
-    vi.mocked(getAllRuns).mockReturnValue(mockRuns);
-
-    // 3. Create mock Request and Response
     const req = {} as Request;
     const res = createMockResponse();
 
-    // 4. Execute Controller
     getAllRunsController(req, res, vi.fn());
 
-    // 5. Verify Service
-    expect(getAllRuns).toHaveBeenCalledOnce();
-
-    // 6. Verify HTTP status
+    expect(getRunSummaries).toHaveBeenCalledOnce();
     expect(res.status).toHaveBeenCalledWith(200);
-
-    // 7. Verify response
     expect(res.json).toHaveBeenCalledWith({
       success: true,
-      data: mockRuns,
+      data: runSummaries,
     });
   });
 });

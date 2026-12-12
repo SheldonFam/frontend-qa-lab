@@ -15,6 +15,7 @@ export type {
   TestPlan as ApiTestPlan,
   TestPlanStep as ApiTestPlanStep,
   TestRun as ApiTestRun,
+  TestRunSummary as ApiTestRunSummary,
   TestScenario as ApiTestScenario,
   Viewport as ApiViewport,
 } from "@frontend-qa-lab/contracts";

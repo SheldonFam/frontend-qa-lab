@@ -157,6 +157,18 @@ export interface TestRun {
   browser: string | null;
 }
 
+// The runs list only shows these, so it is sent without results, test plans and requirements
+export type TestRunSummary = Pick<
+  TestRun,
+  | "id"
+  | "targetUrl"
+  | "status"
+  | "createdAt"
+  | "startedAt"
+  | "completedAt"
+  | "scenarios"
+>;
+
 export interface CurrentScenario {
   scenarioId: string;
   agentSteps: AgentStep[];
