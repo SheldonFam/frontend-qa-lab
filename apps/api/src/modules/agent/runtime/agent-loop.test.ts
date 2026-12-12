@@ -223,3 +223,91 @@ describe("runAgentLoop", () => {
     expect(client.generateResponse).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("runAgentLoop when the run is stopped", () => {
+  function createToolCallClient(): {
+    client: AgentClient;
+    generateResponse: ReturnType<typeof vi.fn>;
+  } {
+    const generateResponse = vi.fn(
+      async (_input: AgentClientInput): Promise<AgentClientResponse> => ({
+        type: "tool_calls",
+        toolCalls: [
+          { id: "call_001", name: "inspect_page", arguments: {} },
+          { id: "call_002", name: "take_screenshot", arguments: {} },
+        ],
+      }),
+    );
+
+    return { client: { generateResponse }, generateResponse };
+  }
+
+  const successResult: ToolResult<unknown> = {
+    success: true,
+    data: {},
+    error: null,
+  };
+
+  it("should not call the AI when the run was already stopped", async () => {
+    const { client, generateResponse } = createToolCallClient();
+    const abortController = new AbortController();
+
+    abortController.abort();
+
+    await expect(
+      runAgentLoop({
+        client,
+        messages: [],
+        tools: [],
+        executeTool: vi.fn(),
+        maxSteps: 20,
+        signal: abortController.signal,
+      }),
+    ).rejects.toThrow();
+
+    expect(generateResponse).not.toHaveBeenCalled();
+  });
+
+  it("should stop before the next tool and the next AI call when the run is stopped", async () => {
+    const { client, generateResponse } = createToolCallClient();
+    const abortController = new AbortController();
+
+    const executeTool = vi.fn(async () => {
+      abortController.abort();
+
+      return successResult;
+    });
+
+    await expect(
+      runAgentLoop({
+        client,
+        messages: [],
+        tools: [],
+        executeTool,
+        maxSteps: 20,
+        signal: abortController.signal,
+      }),
+    ).rejects.toThrow();
+
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(generateResponse).toHaveBeenCalledTimes(1);
+  });
+
+  it("should give the stop signal to the AI client, so it can cancel a request in progress", async () => {
+    const { client, generateResponse } = createToolCallClient();
+    const abortController = new AbortController();
+
+    await runAgentLoop({
+      client,
+      messages: [],
+      tools: [],
+      executeTool: vi.fn(async () => successResult),
+      maxSteps: 1,
+      signal: abortController.signal,
+    });
+
+    expect(generateResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: abortController.signal }),
+    );
+  });
+});

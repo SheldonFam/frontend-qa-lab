@@ -25,24 +25,32 @@ export function createOpenAILLMClient(
   modelName: string,
 ): LLMClient {
   return {
-    async generate(prompt) {
+    async generate(prompt, signal) {
       const response = await openai.responses
-        .create({
-          model: modelName,
-          instructions: prompt.systemPrompt,
-          input: prompt.userPrompt,
-          text: {
-            format: {
-              type: "json_schema",
-              name: "test_plan",
-              schema: z.toJSONSchema(testPlanOutputSchema, {
-                target: "draft-7",
-              }),
-              strict: false,
+        .create(
+          {
+            model: modelName,
+            instructions: prompt.systemPrompt,
+            input: prompt.userPrompt,
+            text: {
+              format: {
+                type: "json_schema",
+                name: "test_plan",
+                schema: z.toJSONSchema(testPlanOutputSchema, {
+                  target: "draft-7",
+                }),
+                strict: false,
+              },
             },
           },
-        })
+          { signal },
+        )
         .catch((error: unknown) => {
+          // A cancelled run is not an AI failure, so the error is passed on unchanged
+          if (signal?.aborted) {
+            throw error;
+          }
+
           console.error("OpenAI request failed:", error);
 
           throw new Error(getOpenAIErrorMessage(error));

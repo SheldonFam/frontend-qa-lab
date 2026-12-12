@@ -18,6 +18,7 @@ let openai: OpenAI | undefined;
 
 async function requestFailureAnalysis(
   input: FailureAnalysisInput,
+  signal?: AbortSignal,
 ): Promise<FailureAnalysis> {
   if (!openai) {
     openai = createOpenAIClient();
@@ -25,21 +26,24 @@ async function requestFailureAnalysis(
 
   const prompt = buildFailureAnalysisPrompt(input);
 
-  const response = await openai.responses.create({
-    model: env.OPENAI_MODEL,
-    instructions: prompt.systemPrompt,
-    input: prompt.userPrompt,
-    text: {
-      format: {
-        type: "json_schema",
-        name: "failure_analysis",
-        schema: z.toJSONSchema(failureAnalysisSchema, {
-          target: "draft-7",
-        }),
-        strict: false,
+  const response = await openai.responses.create(
+    {
+      model: env.OPENAI_MODEL,
+      instructions: prompt.systemPrompt,
+      input: prompt.userPrompt,
+      text: {
+        format: {
+          type: "json_schema",
+          name: "failure_analysis",
+          schema: z.toJSONSchema(failureAnalysisSchema, {
+            target: "draft-7",
+          }),
+          strict: false,
+        },
       },
     },
-  });
+    { signal },
+  );
 
   if (response.status !== "completed") {
     throw new Error(
@@ -59,13 +63,14 @@ async function requestFailureAnalysis(
 
 export async function analyzeFailure(
   input: FailureAnalysisInput,
+  signal?: AbortSignal,
 ): Promise<FailureAnalysis | null> {
   if (env.PLANNER_CLIENT !== "openai") {
     return null;
   }
 
   try {
-    return await requestFailureAnalysis(input);
+    return await requestFailureAnalysis(input, signal);
   } catch (error: unknown) {
     console.warn(`AI failure analysis was skipped: ${getErrorSummary(error)}`);
 

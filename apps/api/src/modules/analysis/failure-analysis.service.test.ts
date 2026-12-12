@@ -86,6 +86,20 @@ describe("analyzeFailure", () => {
     env.PLANNER_CLIENT = "openai";
   });
 
+  it("should give the stop signal to the OpenAI request", async () => {
+    create.mockResolvedValue({
+      status: "completed",
+      output_text: JSON.stringify(analysis),
+    });
+    const abortController = new AbortController();
+
+    await analyzeFailure(input, abortController.signal);
+
+    expect(create).toHaveBeenCalledWith(expect.anything(), {
+      signal: abortController.signal,
+    });
+  });
+
   it("should ask the AI for JSON in the analysis schema", async () => {
     create.mockResolvedValue({
       status: "completed",
@@ -112,6 +126,7 @@ describe("analyzeFailure", () => {
           }),
         },
       }),
+      { signal: undefined },
     );
   });
 

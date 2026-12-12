@@ -91,8 +91,9 @@ async function requestTestPlan(
   prompt: PlannerPrompt,
   input: PromptInput,
   llmClient: LLMClient,
+  signal?: AbortSignal,
 ): Promise<TestPlan> {
-  const llmResponse = await llmClient.generate(prompt);
+  const llmResponse = await llmClient.generate(prompt, signal);
   const testPlan = processPlannerOutput(llmResponse);
 
   assertPlanHasSteps(testPlan);
@@ -105,11 +106,12 @@ async function requestTestPlan(
 export async function generateTestPlan(
   input: PromptInput,
   llmClient: LLMClient,
+  signal?: AbortSignal,
 ): Promise<TestPlan> {
   const prompt = buildPlannerPrompt(input);
 
   try {
-    return await requestTestPlan(prompt, input, llmClient);
+    return await requestTestPlan(prompt, input, llmClient, signal);
   } catch (error: unknown) {
     if (!(error instanceof InvalidTestPlanError)) {
       throw error;
@@ -119,6 +121,6 @@ export async function generateTestPlan(
       `The AI returned a bad plan (${error.message}). Trying one more time.`,
     );
 
-    return requestTestPlan(prompt, input, llmClient);
+    return requestTestPlan(prompt, input, llmClient, signal);
   }
 }

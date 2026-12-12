@@ -62,6 +62,7 @@ export async function runAgentScenario(
   runId: string,
   agentClient?: AgentClient,
   onAgentStep?: (agentStep: AgentStep) => void,
+  signal?: AbortSignal,
 ): Promise<ScenarioResult> {
   const result: ScenarioResult = {
     scenarioId: scenario.id,
@@ -124,6 +125,7 @@ export async function runAgentScenario(
       client: agentClient,
       messages,
       maxSteps: MAX_AGENT_STEPS,
+      signal,
     });
 
     result.agentSteps = [...runtime.agentSteps];
@@ -180,6 +182,11 @@ export async function runAgentScenario(
 
     return result;
   } catch (caughtError: unknown) {
+    // A stopped run throws away this scenario, so there is no result to build
+    if (signal?.aborted) {
+      throw caughtError;
+    }
+
     console.error(`Scenario ${scenario.id} failed:`, caughtError);
 
     result.error = getErrorSummary(caughtError);

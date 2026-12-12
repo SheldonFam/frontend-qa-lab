@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import OpenAI from "openai";
 import {
@@ -295,5 +296,104 @@ describe("openAIAgentClient errors", () => {
     await expect(
       generateResponseWith(new Error("socket hang up")),
     ).rejects.toThrow("Could not reach the AI service.");
+  });
+});
+
+describe("openAIAgentClient when the run is stopped", () => {
+  const messages = [{ role: "user" as const, content: "Inspect the page." }];
+
+  it("should give the stop signal to the OpenAI request", async () => {
+    const mockOpenAI = createMockOpenAI({
+      status: "completed",
+      output: [],
+      output_text: "Done.",
+    });
+    const abortController = new AbortController();
+    const client = createOpenAIAgentClient(mockOpenAI, "test-model");
+
+    await client.generateResponse({
+      messages,
+      tools: [],
+      signal: abortController.signal,
+    });
+
+    expect(mockOpenAI.responses.create).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "test-model" }),
+      { signal: abortController.signal },
+    );
+  });
+
+  it("should pass a cancelled request's error on unchanged, without logging it as an AI failure", async () => {
+    const cancelError = new OpenAI.APIUserAbortError();
+    const failingOpenAI = {
+      responses: { create: vi.fn().mockRejectedValue(cancelError) },
+    } as unknown as OpenAIResponsesClient;
+    const abortController = new AbortController();
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    abortController.abort();
+
+    const client = createOpenAIAgentClient(failingOpenAI, "test-model");
+
+    await expect(
+      client.generateResponse({
+        messages,
+        tools: [],
+        signal: abortController.signal,
+      }),
+    ).rejects.toBe(cancelError);
+
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("should stop a real request that is still waiting for the AI", async () => {
+    let requestReceived = false;
+
+    const server = createServer(() => {
+      requestReceived = true;
+    });
+
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
+
+    const address = server.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Unable to get the test server address");
+    }
+
+    const openai = new OpenAI({
+      apiKey: "test-key",
+      baseURL: `http://127.0.0.1:${address.port}/v1`,
+      maxRetries: 0,
+    });
+    const client = createOpenAIAgentClient(openai, "test-model");
+    const abortController = new AbortController();
+
+    setTimeout(() => {
+      abortController.abort();
+    }, 200);
+
+    const startedAt = performance.now();
+
+    await expect(
+      client.generateResponse({
+        messages,
+        tools: [],
+        signal: abortController.signal,
+      }),
+    ).rejects.toThrow();
+
+    const elapsedMilliseconds = performance.now() - startedAt;
+
+    server.closeAllConnections();
+    server.close();
+
+    expect(requestReceived).toBe(true);
+    // The server never answers, so only the stop signal can end the request this early
+    expect(elapsedMilliseconds).toBeLessThan(2000);
   });
 });

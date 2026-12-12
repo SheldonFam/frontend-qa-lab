@@ -162,6 +162,7 @@ export async function executeRun(
           requirements,
         },
         getPlannerClient(),
+        runSignal,
       ));
 
     runSignal.throwIfAborted();
@@ -202,16 +203,20 @@ export async function executeRun(
         (agentStep) => {
           addCurrentScenarioStep(runId, agentStep);
         },
+        runSignal,
       );
 
       runSignal.throwIfAborted();
 
       if (result.status === "failed") {
-        result.failureAnalysis = await analyzeFailure({
-          scenario,
-          testPlan: scenarioTestPlan,
-          result,
-        });
+        result.failureAnalysis = await analyzeFailure(
+          {
+            scenario,
+            testPlan: scenarioTestPlan,
+            result,
+          },
+          runSignal,
+        );
 
         runSignal.throwIfAborted();
       }

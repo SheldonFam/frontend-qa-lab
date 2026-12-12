@@ -54,6 +54,7 @@ type RunAgentInput = {
   messages: AgentMessage[];
   maxSteps: number;
   client?: AgentClient;
+  signal?: AbortSignal;
 };
 
 type AgentRuntimeSession = {
@@ -156,6 +157,7 @@ export async function createAgentRuntime(
         tools: toolDefinitions,
         executeTool: executeAgentTool,
         maxSteps: input.maxSteps,
+        signal: input.signal,
       });
     };
 
