@@ -17,7 +17,7 @@ export function createOpenAIAgentClient(
   modelName: string,
 ): AgentClient {
   return {
-    async generateResponse({ messages, tools }) {
+    async generateResponse({ messages, tools, signal }) {
       const instructions = messages
         .filter((message) => message.role === "system")
         .map((message) => message.content)
@@ -82,13 +82,21 @@ export function createOpenAIAgentClient(
       }
 
       const response = await openai.responses
-        .create({
-          model: modelName,
-          instructions,
-          input,
-          tools: openAITools,
-        })
+        .create(
+          {
+            model: modelName,
+            instructions,
+            input,
+            tools: openAITools,
+          },
+          { signal },
+        )
         .catch((error: unknown) => {
+          // A cancelled run is not an AI failure, so the error is passed on unchanged
+          if (signal?.aborted) {
+            throw error;
+          }
+
           console.error("OpenAI request failed:", error);
 
           throw new Error(getOpenAIErrorMessage(error));

@@ -15,6 +15,7 @@ type AgentLoopInput = {
     args: unknown,
   ) => Promise<ToolResult<unknown>>;
   maxSteps: number;
+  signal?: AbortSignal;
 };
 
 export type AgentLoopResult = {
@@ -27,16 +28,19 @@ export type AgentLoopResult = {
 export async function runAgentLoop(
   input: AgentLoopInput,
 ): Promise<AgentLoopResult> {
-  const { client, messages, tools, executeTool, maxSteps } = input;
+  const { client, messages, tools, executeTool, maxSteps, signal } = input;
 
   const conversation = [...messages];
 
   let steps = 0;
 
   while (steps < maxSteps) {
+    signal?.throwIfAborted();
+
     const response = await client.generateResponse({
       messages: conversation,
       tools,
+      signal,
     });
 
     // LLM has finished the task
@@ -74,6 +78,8 @@ export async function runAgentLoop(
       }
 
       steps += 1;
+
+      signal?.throwIfAborted();
 
       const result = await executeTool(toolCall.name, toolCall.arguments);
 

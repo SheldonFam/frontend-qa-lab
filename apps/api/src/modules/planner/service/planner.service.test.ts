@@ -295,3 +295,29 @@ describe("generateTestPlan empty plan", () => {
     expect(generate).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("generateTestPlan when the run is stopped", () => {
+  it("should give the stop signal to the planner AI, also on the second try", async () => {
+    const { client, generate } = createPlanClient([
+      createPlan({ routes: ["/unknown"] }),
+      createPlan({ routes: ["/login"] }),
+    ]);
+    const abortController = new AbortController();
+
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await generateTestPlan(checkInput, client, abortController.signal);
+
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate).toHaveBeenNthCalledWith(
+      1,
+      expect.anything(),
+      abortController.signal,
+    );
+    expect(generate).toHaveBeenNthCalledWith(
+      2,
+      expect.anything(),
+      abortController.signal,
+    );
+  });
+});

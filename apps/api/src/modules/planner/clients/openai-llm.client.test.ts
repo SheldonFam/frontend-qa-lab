@@ -57,6 +57,22 @@ describe("openAILLMClient", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
+  it("should give the stop signal to the OpenAI request", async () => {
+    const { openai, create } = createMockOpenAI({
+      status: "completed",
+      output_text: JSON.stringify(planOutput),
+    });
+    const abortController = new AbortController();
+
+    const client = createOpenAILLMClient(openai, "test-model");
+
+    await client.generate(prompt, abortController.signal);
+
+    expect(create).toHaveBeenCalledWith(expect.anything(), {
+      signal: abortController.signal,
+    });
+  });
+
   it("should send the prompt and ask for JSON in the plan schema", async () => {
     const { openai, create } = createMockOpenAI({
       status: "completed",
@@ -85,6 +101,7 @@ describe("openAILLMClient", () => {
           }),
         },
       }),
+      { signal: undefined },
     );
   });
 

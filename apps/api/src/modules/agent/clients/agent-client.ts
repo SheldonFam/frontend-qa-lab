@@ -54,6 +54,7 @@ export type AgentClientResponse =
 export type AgentClientInput = {
   messages: AgentMessage[];
   tools: AgentToolDefinition[];
+  signal?: AbortSignal;
 };
 
 // 6. Agent Client interface

@@ -1,11 +1,20 @@
 import type { CreateRunInput } from "@frontend-qa-lab/contracts";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createServer, type Server } from "node:http";
 import { access } from "node:fs/promises";
 
 import type { AgentClient } from "../src/modules/agent/clients/agent-client.js";
 
 import {
+  cancelRun,
   createRun,
   executeRun,
   getRun,
@@ -264,4 +273,66 @@ describe("Run Agent Integration", () => {
     expect(firstLanguages).toContain("en");
     expect(firstLanguages).toContain("ms");
   }, 60_000);
+
+  it("should stop the scenario that is running soon after the run is cancelled", async () => {
+    const input: CreateRunInput = {
+      configuration: {
+        targetUrl,
+        languages: ["en"],
+        routes: ["/"],
+        viewports: [{ name: "desktop", width: 1280, height: 720 }],
+      },
+      requirements: "Verify that the Learn more link is visible.",
+    };
+
+    const run = createRun(input);
+    const abortController = new AbortController();
+    let aiCalls = 0;
+
+    // Without a stop, this AI would keep asking for tools until the 20-step limit (about 6 seconds)
+    const slowAgentClient: AgentClient = {
+      async generateResponse() {
+        aiCalls += 1;
+
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        return {
+          type: "tool_calls",
+          toolCalls: [
+            { id: `call_${aiCalls}`, name: "inspect_page", arguments: {} },
+          ],
+        };
+      },
+    };
+
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    setTimeout(() => {
+      cancelRun(run);
+      abortController.abort();
+    }, 1000);
+
+    const startedAt = performance.now();
+
+    await executeRun(run.id, input, {
+      agentClient: slowAgentClient,
+      signal: abortController.signal,
+    });
+
+    const elapsedMilliseconds = performance.now() - startedAt;
+    const cancelledRun = getRun(run.id);
+
+    expect(elapsedMilliseconds).toBeLessThan(2500);
+    expect(aiCalls).toBeLessThan(8);
+    expect(cancelledRun?.status).toBe("cancelled");
+    expect(cancelledRun?.results).toEqual([]);
+    expect(consoleError).not.toHaveBeenCalledWith(
+      expect.stringContaining("failed:"),
+      expect.anything(),
+    );
+
+    consoleError.mockRestore();
+  }, 30_000);
 });

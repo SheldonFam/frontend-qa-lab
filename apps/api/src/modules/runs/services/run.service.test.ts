@@ -203,6 +203,53 @@ describe("executeRun", () => {
     expect(browser.close).toHaveBeenCalledOnce();
   });
 
+  it("should give the run's stop signal to the planner and to the scenario", async () => {
+    const run = createRun(input);
+    const scenario = run.scenarios[0]!;
+    const abortController = new AbortController();
+
+    const browser = {
+      close: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Browser;
+
+    vi.mocked(launchBrowser).mockResolvedValue(browser);
+    vi.mocked(runAgentScenario).mockResolvedValue({
+      scenarioId: scenario.id,
+      status: "passed",
+      url: "https://example.com/",
+      title: "Example Domain",
+      consoleErrors: [],
+      pageErrors: [],
+      error: null,
+      failedRequests: [],
+      inputs: [],
+      buttons: [],
+      assertions: [],
+      agentSteps: [],
+      agentSummary: null,
+      failureAnalysis: null,
+      screenshotPath: null,
+    });
+
+    const generate = vi.spyOn(mockLLMClient, "generate");
+
+    await executeRun(run.id, input, { signal: abortController.signal });
+
+    const plannerSignal = generate.mock.calls[0]?.[1];
+    const scenarioSignal = vi.mocked(runAgentScenario).mock.calls[0]?.[7];
+
+    expect(plannerSignal).toBeInstanceOf(AbortSignal);
+    expect(scenarioSignal).toBeInstanceOf(AbortSignal);
+
+    abortController.abort();
+
+    // The run passes one signal for "cancelled or out of time", so cancelling must also stop that one
+    expect(plannerSignal?.aborted).toBe(true);
+    expect(scenarioSignal?.aborted).toBe(true);
+
+    generate.mockRestore();
+  });
+
   it("should save the AI analysis of a failed scenario", async () => {
     const run = createRun(input);
     const scenario = run.scenarios[0]!;
@@ -243,13 +290,16 @@ describe("executeRun", () => {
     const updatedRun = runRepository.findById(run.id);
 
     expect(analyzeFailure).toHaveBeenCalledOnce();
-    expect(analyzeFailure).toHaveBeenCalledWith({
-      scenario,
-      testPlan: expect.objectContaining({
-        name: "Sample plan (mock planner)",
-      }),
-      result,
-    });
+    expect(analyzeFailure).toHaveBeenCalledWith(
+      {
+        scenario,
+        testPlan: expect.objectContaining({
+          name: "Sample plan (mock planner)",
+        }),
+        result,
+      },
+      expect.any(AbortSignal),
+    );
     expect(updatedRun?.results[0]?.failureAnalysis).toEqual(failureAnalysis);
     expect(updatedRun?.scenarios[0]?.status).toBe("failed");
   });
