@@ -47,7 +47,7 @@ describe("getRunVerdict", () => {
 
   it("should say how far a cancelled run got", () => {
     expect(getRunVerdict("cancelled", createCounts(3, 0, 0))).toBe(
-      "Cancelled before any scenario ran",
+      "Cancelled before any scenario finished",
     );
     expect(getRunVerdict("cancelled", createCounts(3, 1, 1))).toBe(
       "Cancelled after 2 of 3 scenarios",
