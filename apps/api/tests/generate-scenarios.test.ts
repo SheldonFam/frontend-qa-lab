@@ -1,8 +1,9 @@
+import type { TestConfiguration } from "@frontend-qa-lab/contracts";
 import { describe, expect, it } from "vitest";
 import { generateScenarios } from "../src/modules/runs/utils/generate-scenarios.js";
 
 describe("generateScenarios", () => {
-  const configuration = {
+  const configuration: TestConfiguration = {
     targetUrl: "https://example.com",
     languages: ["en", "ms"],
     routes: ["/", "/about"],

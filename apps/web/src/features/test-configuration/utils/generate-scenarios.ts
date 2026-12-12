@@ -1,4 +1,4 @@
-import type { LanguageCode } from "../constants/languages";
+import type { LanguageCode } from "@frontend-qa-lab/contracts";
 import type { TestConfiguration } from "../types/test-configuration";
 import type { TestScenario } from "../types/test-scenario";
 import type { Viewport } from "../types/viewport";

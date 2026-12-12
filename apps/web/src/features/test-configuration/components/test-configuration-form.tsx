@@ -12,7 +12,9 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 
-import { LANGUAGE_OPTIONS, type LanguageCode } from "../constants/languages";
+import type { LanguageCode } from "@frontend-qa-lab/contracts";
+
+import { LANGUAGE_OPTIONS } from "../constants/languages";
 import { VIEWPORT_PRESETS } from "../constants/viewports";
 import type { TestConfiguration } from "../types/test-configuration";
 import { cleanRoutes } from "../utils/clean-routes";

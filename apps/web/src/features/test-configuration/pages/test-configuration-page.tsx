@@ -16,6 +16,9 @@ import { getStartProblems } from "../utils/get-start-problems";
 import { useCreateTestRun } from "../../test-runs/hooks/use-test-runs";
 import { useNavigate } from "react-router";
 
+// The API rejects longer requirements (MAX_REQUIREMENTS_LENGTH in create-run.schema.ts)
+const MAX_REQUIREMENTS_LENGTH = 2000;
+
 export function TestConfigurationPage() {
   const [configuration, setConfiguration] = useState<TestConfiguration | null>(
     null,
@@ -103,11 +106,12 @@ export function TestConfigurationPage() {
 
       <Textarea
         label="Testing Requirements"
-        description="Describe what you want the test planner to test."
+        description="Describe what you want the test planner to test. Up to 2,000 characters."
         placeholder="e.g. Test login with valid and invalid credentials."
         minRows={4}
         autosize
         required
+        maxLength={MAX_REQUIREMENTS_LENGTH}
         value={requirements}
         error={
           hasTriedToStart && isMissingRequirements

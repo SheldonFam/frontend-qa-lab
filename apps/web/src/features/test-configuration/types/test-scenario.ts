@@ -1,5 +1,5 @@
 import type { ApiScenarioStatus } from "../../../types/api";
-import type { LanguageCode } from "../constants/languages";
+import type { LanguageCode } from "@frontend-qa-lab/contracts";
 import type { Viewport } from "./viewport";
 
 type TestScenarioStatus = ApiScenarioStatus;

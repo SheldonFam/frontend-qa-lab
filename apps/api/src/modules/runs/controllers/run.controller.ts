@@ -6,6 +6,7 @@ import { isPublicUrl } from "../../../security/is-public-url.js";
 
 import { createRunInputSchema } from "../schemas/create-run.schema.js";
 import { rerunInputSchema } from "../schemas/rerun.schema.js";
+import { MAX_SCENARIOS_PER_RUN } from "../schemas/test-configuration.schema.js";
 import { addRunToQueue, stopRun } from "../services/run-queue.js";
 import {
   cancelRun,
@@ -16,8 +17,6 @@ import {
 } from "../services/run.service.js";
 import { getRunConfiguration } from "../utils/get-run-configuration.js";
 import { isRunFinished } from "../utils/run-status.js";
-
-const MAX_SCENARIOS_PER_RUN = 30;
 
 const PRIVATE_ADDRESS_ERROR = {
   code: "PRIVATE_ADDRESS_NOT_ALLOWED",

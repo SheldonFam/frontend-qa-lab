@@ -1,3 +1,4 @@
+import type { CreateRunInput } from "@frontend-qa-lab/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import { access } from "node:fs/promises";
@@ -163,7 +164,7 @@ describe("Run Agent Integration", () => {
   });
 
   it("should execute a complete Run using a real Playwright browser and Mock Agent", async () => {
-    const input = {
+    const input: CreateRunInput = {
       configuration: {
         targetUrl,
         languages: ["en"],
@@ -234,7 +235,7 @@ describe("Run Agent Integration", () => {
   }, 30_000);
 
   it("should ask the website for the language of each scenario", async () => {
-    const input = {
+    const input: CreateRunInput = {
       configuration: {
         targetUrl,
         languages: ["en", "ms"],
