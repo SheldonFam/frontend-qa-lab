@@ -1,4 +1,4 @@
-import type { ApiTestRun } from "../../../types/api";
+import type { ApiTestRunSummary } from "../../../types/api";
 import type { TestRun } from "../types/test-run";
 import { getRunOutcome } from "./get-run-outcome";
 import { getScenarioCounts } from "./get-scenario-counts";
@@ -11,7 +11,7 @@ export function getRunName(targetUrl: string): string {
   }
 }
 
-export function toTestRun(apiRun: ApiTestRun): TestRun {
+export function toTestRun(apiRun: ApiTestRunSummary): TestRun {
   const scenarios = apiRun.scenarios;
   const counts = getScenarioCounts(scenarios);
 

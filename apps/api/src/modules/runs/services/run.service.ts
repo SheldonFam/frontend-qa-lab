@@ -20,7 +20,12 @@ import { runRepository } from "../repositories/run.repository.js";
 import { generateScenarios } from "../utils/generate-scenarios.js";
 import { getScenarioRoutes } from "../utils/get-scenario-routes.js";
 
-import type { RerunScope, RunUpdate, TestRun } from "../types/run.types.js";
+import type {
+  RerunScope,
+  RunUpdate,
+  TestRun,
+  TestRunSummary,
+} from "../types/run.types.js";
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
 import { isRunFinished } from "../utils/run-status.js";
 
@@ -280,9 +285,8 @@ export function getRunUpdate(id: string): RunUpdate | undefined {
   };
 }
 
-// Get all Runs
-export function getAllRuns(): TestRun[] {
-  return runRepository.findAll();
+export function getRunSummaries(): TestRunSummary[] {
+  return runRepository.findAllSummaries();
 }
 
 export function failUnfinishedRuns(): void {

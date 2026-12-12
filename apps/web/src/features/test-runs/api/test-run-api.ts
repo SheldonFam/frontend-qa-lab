@@ -5,6 +5,7 @@ import type {
   ApiRerunScope,
   ApiSuccessResponse,
   ApiTestRun,
+  ApiTestRunSummary,
 } from "../../../types/api";
 
 import { API_BASE_URL } from "../../../constants/api";
@@ -62,8 +63,8 @@ export function createTestRun(
   });
 }
 
-export function getTestRuns(): Promise<ApiTestRun[]> {
-  return request<ApiTestRun[]>("/runs");
+export function getTestRuns(): Promise<ApiTestRunSummary[]> {
+  return request<ApiTestRunSummary[]>("/runs");
 }
 
 export function getTestRun(runId: string): Promise<ApiTestRun> {
