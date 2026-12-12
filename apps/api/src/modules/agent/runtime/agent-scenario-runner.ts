@@ -9,6 +9,7 @@ import { buildAssertions } from "./build-assertions.js";
 import { getPageDetails } from "./get-page-details.js";
 import { env } from "../../../config/env.js";
 import { isPublicUrl } from "../../../security/is-public-url.js";
+import { AIServiceError } from "../../../utils/ai-service-error.js";
 import { getErrorSummary } from "../../../utils/get-error-summary.js";
 import { saveScreenshot } from "../../../utils/screenshots.js";
 
@@ -203,6 +204,15 @@ export async function runAgentScenario(
       copyDiagnostics(result, runtime.diagnostics);
       result.agentSteps = [...runtime.agentSteps];
       result.assertions = buildAssertions(runtime.toolCallResults).assertions;
+    }
+
+    const hasFailedCheck = result.assertions.some(
+      (assertion) => !assertion.passed,
+    );
+
+    // A failed check is a real problem with the website, so it wins over the AI service stopping
+    if (caughtError instanceof AIServiceError && !hasFailedCheck) {
+      result.status = "error";
     }
 
     return result;

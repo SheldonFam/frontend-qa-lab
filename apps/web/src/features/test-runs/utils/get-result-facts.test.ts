@@ -2,8 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import { getResultFacts } from "./get-result-facts";
 
-function createCounts(total: number, passed: number, failed: number) {
-  return { total, passed, failed, completed: passed + failed };
+function createCounts(
+  total: number,
+  passed: number,
+  failed: number,
+  couldNotRun = 0,
+) {
+  return {
+    total,
+    passed,
+    failed,
+    couldNotRun,
+    completed: passed + failed + couldNotRun,
+  };
 }
 
 describe("getResultFacts", () => {
@@ -27,5 +38,16 @@ describe("getResultFacts", () => {
       "pass rate 50%",
     ]);
     expect(getResultFacts(createCounts(3, 0, 0))).toEqual(["3 not run"]);
+  });
+
+  it("should list the scenarios that couldn't run and leave them out of the pass rate", () => {
+    expect(getResultFacts(createCounts(2, 1, 0, 1))).toEqual([
+      "1 passed",
+      "1 couldn't run",
+      "pass rate 100%",
+    ]);
+    expect(getResultFacts(createCounts(1, 0, 0, 1))).toEqual([
+      "1 couldn't run",
+    ]);
   });
 });

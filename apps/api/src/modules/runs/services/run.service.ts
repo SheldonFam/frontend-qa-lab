@@ -28,6 +28,7 @@ import type {
 } from "../types/run.types.js";
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
 import { isRunFinished } from "../utils/run-status.js";
+import { isFailedOrCouldNotRun } from "../utils/scenario-status.js";
 
 import {
   addCurrentScenarioStep,
@@ -95,7 +96,9 @@ function getRerunTestPlan(
 export function createRerun(sourceRun: TestRun, scope: RerunScope): TestRun {
   const sourceScenarios =
     scope === "failed"
-      ? sourceRun.scenarios.filter((scenario) => scenario.status === "failed")
+      ? sourceRun.scenarios.filter((scenario) =>
+          isFailedOrCouldNotRun(scenario.status),
+        )
       : sourceRun.scenarios;
 
   const testRun: TestRun = {

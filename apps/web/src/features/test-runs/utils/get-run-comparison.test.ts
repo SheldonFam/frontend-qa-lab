@@ -53,6 +53,22 @@ describe("getRunComparison", () => {
     ]);
   });
 
+  it("should say when a scenario couldn't run this time", () => {
+    const firstRun = createRun([createScenario("first-1", "/", "failed")]);
+    const run = createRun([createScenario("now-1", "/", "error")]);
+
+    expect(getRunComparison(run, firstRun)[0]?.change).toBe(
+      "Couldn't run this time",
+    );
+  });
+
+  it("should call it a first result when the scenario couldn't run in the first run", () => {
+    const firstRun = createRun([createScenario("first-1", "/", "error")]);
+    const run = createRun([createScenario("now-1", "/", "failed")]);
+
+    expect(getRunComparison(run, firstRun)[0]?.change).toBe("First result");
+  });
+
   it("should say when a scenario did not run this time", () => {
     const firstRun = createRun([createScenario("first-1", "/", "failed")]);
     const run = createRun([createScenario("now-1", "/", "pending")]);

@@ -4,6 +4,7 @@ interface ScenarioCounts {
   total: number;
   passed: number;
   failed: number;
+  couldNotRun: number;
   completed: number;
 }
 
@@ -32,6 +33,10 @@ export function getRunVerdict(
     case "completed":
       if (counts.failed > 0) {
         return `${counts.failed} of ${counts.total} scenarios failed`;
+      }
+
+      if (counts.couldNotRun > 0) {
+        return `${counts.couldNotRun} of ${counts.total} scenarios couldn't run`;
       }
 
       return counts.total === 1

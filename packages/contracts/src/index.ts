@@ -1,7 +1,8 @@
 export type RunStatus =
   "queued" | "planning" | "running" | "completed" | "failed" | "cancelled";
 
-export type ScenarioStatus = "pending" | "passed" | "failed";
+// "error" means the AI service stopped the scenario before any check failed, so it could not run
+export type ScenarioStatus = "pending" | "passed" | "failed" | "error";
 
 export interface Viewport {
   name: string;
@@ -77,7 +78,7 @@ export interface FailureAnalysis {
 
 export interface ScenarioResult {
   scenarioId: string;
-  status: "passed" | "failed";
+  status: Exclude<ScenarioStatus, "pending">;
   url: string;
   title: string | null;
   consoleErrors: string[];

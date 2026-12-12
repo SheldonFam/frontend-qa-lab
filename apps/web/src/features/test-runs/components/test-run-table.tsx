@@ -33,7 +33,9 @@ const tableColumns = [
 export function TestRunTable({ testRuns }: TestRunTableProps) {
   const rows = testRuns.map((testRun) => {
     const completedScenarios =
-      testRun.passedScenarios + testRun.failedScenarios;
+      testRun.passedScenarios +
+      testRun.failedScenarios +
+      testRun.couldNotRunScenarios;
     const notRunScenarios = testRun.totalScenarios - completedScenarios;
     const isFinished = isRunFinished(testRun.status);
 
@@ -49,9 +51,15 @@ export function TestRunTable({ testRuns }: TestRunTableProps) {
       testRun.totalScenarios > 0
         ? (testRun.failedScenarios / testRun.totalScenarios) * 100
         : 0;
+    const couldNotRunShare =
+      testRun.totalScenarios > 0
+        ? (testRun.couldNotRunScenarios / testRun.totalScenarios) * 100
+        : 0;
 
     const finishedDetails = [
       testRun.failedScenarios > 0 && `${testRun.failedScenarios} failed`,
+      testRun.couldNotRunScenarios > 0 &&
+        `${testRun.couldNotRunScenarios} couldn't run`,
       notRunScenarios > 0 && `${notRunScenarios} not run`,
     ].filter(Boolean);
 
@@ -102,6 +110,11 @@ export function TestRunTable({ testRuns }: TestRunTableProps) {
                   <Progress.Section
                     value={failedShare}
                     color="red"
+                    withAria={false}
+                  />
+                  <Progress.Section
+                    value={couldNotRunShare}
+                    color="orange"
                     withAria={false}
                   />
                 </Progress.Root>

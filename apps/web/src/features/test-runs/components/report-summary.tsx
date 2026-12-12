@@ -90,7 +90,9 @@ export function ReportSummary({
           Evaluation
         </Title>
 
-        <Text size="sm">{getEvaluation(run.status, counts.failed)}</Text>
+        <Text size="sm">
+          {getEvaluation(run.status, counts.failed, counts.couldNotRun)}
+        </Text>
 
         <Text size="xs" c="dimmed">
           Written automatically from the check results.

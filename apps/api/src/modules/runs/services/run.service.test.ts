@@ -12,7 +12,7 @@ import { runRepository } from "../repositories/run.repository.js";
 
 import type { TestConfiguration } from "../schemas/test-configuration.schema.js";
 import type { CreateRunInput } from "../schemas/create-run.schema.js";
-import type { RunUpdate } from "../types/run.types.js";
+import type { RunUpdate, TestRun } from "../types/run.types.js";
 import type { AgentStep, ScenarioResult } from "../types/scenario.types.js";
 
 import {
@@ -23,6 +23,7 @@ import {
 } from "./live-run-updates.js";
 import {
   cancelRun,
+  createRerun,
   createRun,
   executeRun,
   failUnfinishedRuns,
@@ -302,6 +303,46 @@ describe("executeRun", () => {
     );
     expect(updatedRun?.results[0]?.failureAnalysis).toEqual(failureAnalysis);
     expect(updatedRun?.scenarios[0]?.status).toBe("failed");
+  });
+
+  it("should not ask the AI to analyse a scenario that couldn't run", async () => {
+    const run = createRun(input);
+    const scenario = run.scenarios[0]!;
+
+    const browser = {
+      close: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Browser;
+
+    const result: ScenarioResult = {
+      scenarioId: scenario.id,
+      status: "error",
+      url: "https://example.com/",
+      title: "Example Domain",
+      consoleErrors: [],
+      pageErrors: [],
+      error: "The AI service usage limit was reached. Try again later.",
+      failedRequests: [],
+      inputs: [],
+      buttons: [],
+      assertions: [],
+      agentSteps: [],
+      agentSummary: null,
+      failureAnalysis: null,
+      screenshotPath: null,
+    };
+
+    vi.mocked(launchBrowser).mockResolvedValue(browser);
+    vi.mocked(runAgentScenario).mockResolvedValue(result);
+
+    await executeRun(run.id, input);
+
+    const updatedRun = runRepository.findById(run.id);
+
+    expect(analyzeFailure).not.toHaveBeenCalled();
+    expect(updatedRun?.status).toBe("completed");
+    expect(updatedRun?.scenarios[0]?.status).toBe("error");
+    expect(updatedRun?.results[0]?.status).toBe("error");
+    expect(updatedRun?.results[0]?.failureAnalysis).toBeNull();
   });
 
   it("should mark the run as failed when browser launch fails", async () => {
@@ -1216,5 +1257,58 @@ describe("executeRun live updates", () => {
       run: { status: "cancelled" },
       currentScenario: null,
     });
+  });
+});
+
+describe("createRerun", () => {
+  beforeEach(() => {
+    runRepository.clear();
+  });
+
+  function createSourceRun(): TestRun {
+    const statuses = ["passed", "failed", "error", "pending"] as const;
+
+    return {
+      id: "run-001",
+      targetUrl: "https://example.com",
+      status: "completed",
+      createdAt: "2026-12-01T08:00:00.000Z",
+      startedAt: "2026-12-01T08:00:01.000Z",
+      completedAt: "2026-12-01T08:05:00.000Z",
+      scenarios: statuses.map((status) => ({
+        id: `scenario-${status}`,
+        language: "en",
+        route: `/${status}`,
+        viewport: { name: "desktop", width: 1280, height: 720 },
+        status,
+      })),
+      results: [],
+      requirements: "Check the page title",
+      testPlan: null,
+      error: null,
+      rerunOf: null,
+      browser: null,
+    };
+  }
+
+  it("should copy the failed scenarios and the ones that couldn't run", () => {
+    const rerun = createRerun(
+      runRepository.create(createSourceRun()),
+      "failed",
+    );
+
+    expect(rerun.scenarios.map((scenario) => scenario.route)).toEqual([
+      "/failed",
+      "/error",
+    ]);
+    expect(
+      rerun.scenarios.every((scenario) => scenario.status === "pending"),
+    ).toBe(true);
+  });
+
+  it("should copy every scenario when the scope is all", () => {
+    const rerun = createRerun(runRepository.create(createSourceRun()), "all");
+
+    expect(rerun.scenarios).toHaveLength(4);
   });
 });

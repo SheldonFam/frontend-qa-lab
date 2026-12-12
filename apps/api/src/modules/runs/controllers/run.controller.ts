@@ -21,6 +21,7 @@ import {
 } from "../services/run.service.js";
 import { getRunConfiguration } from "../utils/get-run-configuration.js";
 import { isRunFinished } from "../utils/run-status.js";
+import { isFailedOrCouldNotRun } from "../utils/scenario-status.js";
 
 const PRIVATE_ADDRESS_ERROR = {
   code: "PRIVATE_ADDRESS_NOT_ALLOWED",
@@ -133,8 +134,8 @@ export const rerunRunController: RequestHandler<
     return;
   }
 
-  const hasFailedScenarios = sourceRun.scenarios.some(
-    (scenario) => scenario.status === "failed",
+  const hasFailedScenarios = sourceRun.scenarios.some((scenario) =>
+    isFailedOrCouldNotRun(scenario.status),
   );
 
   if (result.data.scope === "failed" && !hasFailedScenarios) {
@@ -142,7 +143,8 @@ export const rerunRunController: RequestHandler<
       success: false,
       error: {
         code: "NO_FAILED_SCENARIOS",
-        message: "This run has no failed scenarios to run again",
+        message:
+          "This run has no failed or couldn't-run scenarios to run again",
       },
     });
 

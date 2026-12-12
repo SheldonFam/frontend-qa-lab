@@ -25,7 +25,7 @@ export function ScenarioDiagnostics({
   results,
 }: ScenarioDiagnosticsProps) {
   const failedScenarioIds = results
-    .filter((result) => result.status === "failed")
+    .filter((result) => result.status === "failed" || result.status === "error")
     .map((result) => result.scenarioId);
 
   return (

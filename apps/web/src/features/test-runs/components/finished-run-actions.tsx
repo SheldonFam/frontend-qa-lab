@@ -17,7 +17,7 @@ export function FinishedRunActions({ run }: FinishedRunActionsProps) {
   const isStartingRef = useRef(false);
 
   const hasFailedScenarios = run.scenarios.some(
-    (scenario) => scenario.status === "failed",
+    (scenario) => scenario.status === "failed" || scenario.status === "error",
   );
 
   const startingScope = rerunTestRunMutation.isPending
@@ -62,7 +62,7 @@ export function FinishedRunActions({ run }: FinishedRunActionsProps) {
             disabled={startingScope === "all"}
             onClick={() => handleRerun("failed")}
           >
-            Re-run Failed Only
+            Re-run Failed
           </Button>
         )}
 
