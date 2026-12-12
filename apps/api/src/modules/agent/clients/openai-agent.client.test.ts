@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import OpenAI from "openai";
+import { AIServiceError } from "../../../utils/ai-service-error.js";
+
 import {
   createOpenAIAgentClient,
   type OpenAIResponsesClient,
@@ -296,6 +298,67 @@ describe("openAIAgentClient errors", () => {
     await expect(
       generateResponseWith(new Error("socket hang up")),
     ).rejects.toThrow("Could not reach the AI service.");
+  });
+
+  it("should throw an AI service error so the scenario is marked as couldn't run", async () => {
+    const providerError = new OpenAI.APIError(429, undefined, "", undefined);
+
+    await expect(generateResponseWith(providerError)).rejects.toBeInstanceOf(
+      AIServiceError,
+    );
+  });
+
+  it("should throw an AI service error after the real OpenAI client stops retrying a usage limit", async () => {
+    let requestCount = 0;
+
+    const server = createServer((_request, response) => {
+      requestCount += 1;
+      // A short wait between retries keeps the test fast
+      response.writeHead(429, {
+        "content-type": "application/json",
+        "retry-after-ms": "1",
+      });
+      response.end(
+        JSON.stringify({
+          error: {
+            message: "Rate limit reached in organization org-secret",
+            type: "rate_limit_exceeded",
+          },
+        }),
+      );
+    });
+
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
+
+    const address = server.address();
+
+    if (!address || typeof address === "string") {
+      throw new Error("Unable to get the test server address");
+    }
+
+    const openai = new OpenAI({
+      apiKey: "test-key",
+      baseURL: `http://127.0.0.1:${address.port}/v1`,
+    });
+    const client = createOpenAIAgentClient(openai, "test-model");
+
+    const caughtError = await client
+      .generateResponse({
+        messages: [{ role: "user", content: "Inspect the page." }],
+        tools: [],
+      })
+      .catch((error: unknown) => error);
+
+    server.close();
+
+    expect(caughtError).toBeInstanceOf(AIServiceError);
+    expect((caughtError as AIServiceError).message).toBe(
+      "The AI service usage limit was reached. Try again later.",
+    );
+    // The first request and the 2 retries the OpenAI client makes by default
+    expect(requestCount).toBe(3);
   });
 });
 

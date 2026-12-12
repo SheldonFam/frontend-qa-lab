@@ -9,6 +9,7 @@ const statusColors: Record<Status, string> = {
   // Scenario Status
   pending: "gray",
   passed: "green",
+  error: "orange",
 
   // Run Status
   queued: "yellow",
@@ -23,6 +24,10 @@ const statusColors: Record<Status, string> = {
   could_not_run: "orange",
 };
 
+const statusLabels: Partial<Record<Status, string>> = {
+  error: "Couldn't run",
+};
+
 interface StatusBadgeProps {
   status: Status;
   label?: string;
@@ -30,7 +35,9 @@ interface StatusBadgeProps {
 
 // variant="dot" shows a small colored dot next to dark text. (With colored
 // text instead, "passed" in green was too faint to read.)
-export function StatusBadge({ status, label = status }: StatusBadgeProps) {
+export function StatusBadge({ status, label }: StatusBadgeProps) {
+  const text = label ?? statusLabels[status] ?? status;
+
   return (
     <Badge
       variant="dot"
@@ -43,7 +50,7 @@ export function StatusBadge({ status, label = status }: StatusBadgeProps) {
         label: { overflow: "visible" },
       }}
     >
-      {label}
+      {text}
     </Badge>
   );
 }

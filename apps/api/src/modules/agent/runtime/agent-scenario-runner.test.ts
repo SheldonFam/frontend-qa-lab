@@ -13,6 +13,7 @@ import type {
 import type { ToolCallResult } from "../types/tool.types.js";
 
 import { env } from "../../../config/env.js";
+import { AIServiceError } from "../../../utils/ai-service-error.js";
 import { isPublicUrl } from "../../../security/is-public-url.js";
 
 import { createAgentRuntime } from "./agent-runtime.js";
@@ -109,11 +110,13 @@ describe("runAgentScenario", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("should save a screenshot and a short error when the AI step fails", async () => {
+  it("should mark the scenario as couldn't run and save a screenshot when the AI service stops it", async () => {
     const runtime = createRuntime();
 
     runtime.runAgent.mockRejectedValue(
-      new Error("The AI service usage limit was reached. Try again later."),
+      new AIServiceError(
+        "The AI service usage limit was reached. Try again later.",
+      ),
     );
 
     vi.mocked(createAgentRuntime).mockResolvedValue(
@@ -128,7 +131,7 @@ describe("runAgentScenario", () => {
       "run-1",
     );
 
-    expect(result.status).toBe("failed");
+    expect(result.status).toBe("error");
     expect(result.error).toBe(
       "The AI service usage limit was reached. Try again later.",
     );
@@ -358,7 +361,7 @@ describe("runAgentScenario", () => {
     expect(result.agentSummary).toBeNull();
   });
 
-  it("should keep the check results when the AI step fails", async () => {
+  it("should keep the passed checks and mark the scenario as couldn't run when the AI service stops it", async () => {
     const runtime = createRuntime();
 
     runtime.toolCallResults.push({
@@ -371,7 +374,56 @@ describe("runAgentScenario", () => {
     });
 
     runtime.runAgent.mockRejectedValue(
-      new Error("The AI service usage limit was reached. Try again later."),
+      new AIServiceError(
+        "The AI service usage limit was reached. Try again later.",
+      ),
+    );
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    const result = await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      testPlan,
+      "run-1",
+    );
+
+    expect(result.status).toBe("error");
+    expect(result.error).toBe(
+      "The AI service usage limit was reached. Try again later.",
+    );
+    expect(result.assertions).toEqual([
+      {
+        name: "assert_visible",
+        passed: true,
+        message: JSON.stringify({
+          role: "heading",
+          name: "Checkboxes",
+          passed: true,
+        }),
+      },
+    ]);
+  });
+
+  it("should still mark the scenario as failed when a check failed before the AI service stopped it", async () => {
+    const runtime = createRuntime();
+
+    runtime.toolCallResults.push({
+      toolName: "assert_visible",
+      result: {
+        success: true,
+        data: { role: "button", name: "Sign up", passed: false },
+        error: null,
+      },
+    });
+
+    runtime.runAgent.mockRejectedValue(
+      new AIServiceError(
+        "The AI service usage limit was reached. Try again later.",
+      ),
     );
 
     vi.mocked(createAgentRuntime).mockResolvedValue(
@@ -387,20 +439,30 @@ describe("runAgentScenario", () => {
     );
 
     expect(result.status).toBe("failed");
-    expect(result.error).toBe(
-      "The AI service usage limit was reached. Try again later.",
+    expect(result.assertions[0]?.passed).toBe(false);
+  });
+
+  it("should mark the scenario as failed when the error does not come from the AI service", async () => {
+    const runtime = createRuntime();
+
+    runtime.runAgent.mockRejectedValue(
+      new Error("page.goto: net::ERR_CONNECTION_REFUSED"),
     );
-    expect(result.assertions).toEqual([
-      {
-        name: "assert_visible",
-        passed: true,
-        message: JSON.stringify({
-          role: "heading",
-          name: "Checkboxes",
-          passed: true,
-        }),
-      },
-    ]);
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    const result = await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      testPlan,
+      "run-1",
+    );
+
+    expect(result.status).toBe("failed");
+    expect(result.error).toBe("page.goto: net::ERR_CONNECTION_REFUSED");
   });
 });
 

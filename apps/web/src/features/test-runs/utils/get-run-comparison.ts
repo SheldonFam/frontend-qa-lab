@@ -33,11 +33,16 @@ function getChange(
     return "Not run this time";
   }
 
+  if (thisRunStatus === "error") {
+    return "Couldn't run this time";
+  }
+
   if (firstRunStatus === null) {
     return "Not in the first run";
   }
 
-  if (firstRunStatus === "pending") {
+  // When the first run had no result for this scenario, there is nothing to compare with
+  if (firstRunStatus === "pending" || firstRunStatus === "error") {
     return "First result";
   }
 

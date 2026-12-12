@@ -9,10 +9,15 @@ export function getScenarioCounts(scenarios: ApiTestScenario[]) {
     (scenario) => scenario.status === "failed",
   ).length;
 
+  const couldNotRun = scenarios.filter(
+    (scenario) => scenario.status === "error",
+  ).length;
+
   return {
     total: scenarios.length,
     passed,
     failed,
-    completed: passed + failed,
+    couldNotRun,
+    completed: passed + failed + couldNotRun,
   };
 }

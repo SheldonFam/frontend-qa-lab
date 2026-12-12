@@ -33,6 +33,7 @@ export function toTestRun(apiRun: ApiTestRunSummary): TestRun {
     totalScenarios: counts.total,
     passedScenarios: counts.passed,
     failedScenarios: counts.failed,
+    couldNotRunScenarios: counts.couldNotRun,
     languages: [...new Set(scenarios.map((scenario) => scenario.language))],
     createdAt: apiRun.createdAt,
     startedAt: apiRun.startedAt,

@@ -17,6 +17,7 @@ export interface RunOutcome {
 interface ScenarioCounts {
   total: number;
   failed: number;
+  couldNotRun: number;
 }
 
 export function getRunOutcome(
@@ -44,6 +45,13 @@ export function getRunOutcome(
         return {
           status: "has_failures",
           label: `${counts.failed} of ${counts.total} failed`,
+        };
+      }
+
+      if (counts.couldNotRun > 0) {
+        return {
+          status: "could_not_run",
+          label: `${counts.couldNotRun} of ${counts.total} couldn't run`,
         };
       }
 

@@ -15,6 +15,7 @@ export interface TestRun {
   totalScenarios: number;
   passedScenarios: number;
   failedScenarios: number;
+  couldNotRunScenarios: number;
 
   languages: string[];
 

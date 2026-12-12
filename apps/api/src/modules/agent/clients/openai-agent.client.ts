@@ -2,6 +2,7 @@ import type OpenAI from "openai";
 
 import { env } from "../../../config/env.js";
 import { createOpenAIClient } from "../../../utils/create-openai-client.js";
+import { AIServiceError } from "../../../utils/ai-service-error.js";
 import { getOpenAIErrorMessage } from "../../../utils/get-openai-error-message.js";
 import type { AgentClient } from "./agent-client.js";
 
@@ -99,7 +100,7 @@ export function createOpenAIAgentClient(
 
           console.error("OpenAI request failed:", error);
 
-          throw new Error(getOpenAIErrorMessage(error));
+          throw new AIServiceError(getOpenAIErrorMessage(error));
         });
 
       if (response.status !== "completed") {

@@ -577,3 +577,77 @@ describe("rerunRunController when private addresses are not allowed", () => {
     expect(res.status).toHaveBeenCalledWith(202);
   });
 });
+
+describe("rerunRunController with the failed scope", () => {
+  function createSourceRun(statuses: TestRun["scenarios"][number]["status"][]) {
+    return {
+      id: "run-001",
+      targetUrl: "https://example.com",
+      status: "completed",
+      scenarios: statuses.map((status, index) => ({
+        id: `scenario-${index}`,
+        language: "en",
+        route: "/",
+        viewport: { name: "desktop", width: 1280, height: 720 },
+        status,
+      })),
+      results: [],
+      requirements: null,
+      testPlan: null,
+    } as unknown as TestRun;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should return 409 when every scenario passed", async () => {
+    vi.mocked(getRun).mockReturnValue(createSourceRun(["passed", "passed"]));
+
+    const res = createMockResponse();
+
+    await rerunRunController(
+      { params: { id: "run-001" }, body: { scope: "failed" } } as Request<{
+        id: string;
+      }>,
+      res,
+      vi.fn(),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      error: {
+        code: "NO_FAILED_SCENARIOS",
+        message:
+          "This run has no failed or couldn't-run scenarios to run again",
+      },
+    });
+    expect(createRerun).not.toHaveBeenCalled();
+  });
+
+  it("should create the re-run when a scenario couldn't run", async () => {
+    const sourceRun = createSourceRun(["passed", "error"]);
+
+    vi.mocked(getRun).mockReturnValue(sourceRun);
+    vi.mocked(createRerun).mockReturnValue({
+      ...sourceRun,
+      id: "run-002",
+      scenarios: [],
+    });
+    vi.mocked(executeRun).mockResolvedValue(undefined);
+
+    const res = createMockResponse();
+
+    await rerunRunController(
+      { params: { id: "run-001" }, body: { scope: "failed" } } as Request<{
+        id: string;
+      }>,
+      res,
+      vi.fn(),
+    );
+
+    expect(createRerun).toHaveBeenCalledWith(sourceRun, "failed");
+    expect(res.status).toHaveBeenCalledWith(202);
+  });
+});

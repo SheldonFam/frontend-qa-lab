@@ -39,7 +39,7 @@ export function RunResultCard({ run }: RunResultCardProps) {
             </Anchor>
             {" · "}
             {run.rerunOf.scope === "failed"
-              ? "failed scenarios only"
+              ? "failed and couldn't-run scenarios only"
               : "all scenarios"}
           </Text>
         )}
@@ -59,6 +59,11 @@ export function RunResultCard({ run }: RunResultCardProps) {
             <Progress.Section
               value={percentOfTotal(counts.failed)}
               color="red"
+              withAria={false}
+            />
+            <Progress.Section
+              value={percentOfTotal(counts.couldNotRun)}
+              color="orange"
               withAria={false}
             />
           </Progress.Root>
