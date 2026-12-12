@@ -1,5 +1,4 @@
-// ISO 639-1 codes. Malay is "ms" ("bm" is Bambara).
-export type LanguageCode = "en" | "ms" | "zh";
+import type { LanguageCode } from "@frontend-qa-lab/contracts";
 
 export const LANGUAGE_OPTIONS: { value: LanguageCode; label: string }[] = [
   { value: "en", label: "English" },

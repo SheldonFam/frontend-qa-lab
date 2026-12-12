@@ -1,6 +1,9 @@
-import type {
-  TestConfiguration,
-  Viewport,
+import type { LanguageCode } from "@frontend-qa-lab/contracts";
+
+import {
+  isLanguageCode,
+  type TestConfiguration,
+  type Viewport,
 } from "../schemas/test-configuration.schema.js";
 import type { TestRun } from "../types/run.types.js";
 
@@ -16,11 +19,15 @@ function isSameViewport(first: Viewport, second: Viewport): boolean {
 
 // Rebuilds the setup of a saved run from its scenarios, so the run can be queued again
 export function getRunConfiguration(testRun: TestRun): TestConfiguration {
-  const languages: string[] = [];
+  const languages: LanguageCode[] = [];
   const viewports: Viewport[] = [];
 
   for (const scenario of testRun.scenarios) {
-    if (!languages.includes(scenario.language)) {
+    // Runs saved before languages were limited can hold other values, which the browser may refuse
+    if (
+      isLanguageCode(scenario.language) &&
+      !languages.includes(scenario.language)
+    ) {
       languages.push(scenario.language);
     }
 

@@ -70,4 +70,15 @@ describe("getRunConfiguration", () => {
       smallDesktop,
     ]);
   });
+
+  it("should leave out a language from an old run that the app no longer allows", () => {
+    const configuration = getRunConfiguration(
+      createTestRun([
+        createScenario("en", "/", desktop),
+        createScenario("English", "/", desktop),
+      ]),
+    );
+
+    expect(configuration.languages).toEqual(["en"]);
+  });
 });

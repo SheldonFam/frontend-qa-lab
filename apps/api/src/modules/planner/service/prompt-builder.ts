@@ -1,4 +1,5 @@
 import { escapeAngleBrackets } from "../../../utils/escape-angle-brackets.js";
+import { MAX_REQUIREMENTS_LENGTH } from "../../runs/schemas/create-run.schema.js";
 
 import type { Viewport } from "../../runs/schemas/test-configuration.schema.js";
 
@@ -14,8 +15,6 @@ export type PlannerPrompt = {
   systemPrompt: string;
   userPrompt: string;
 };
-
-const MAX_REQUIREMENTS_LENGTH = 2000;
 
 function cleanRequirements(value: string): string {
   return value

@@ -9,9 +9,12 @@ export interface Viewport {
   height: number;
 }
 
+// ISO 639-1 codes. Malay is "ms" ("bm" is Bambara).
+export type LanguageCode = "en" | "ms" | "zh";
+
 export interface TestConfiguration {
   targetUrl: string;
-  languages: string[];
+  languages: LanguageCode[];
   routes: string[];
   viewports: Viewport[];
 }
