@@ -27,7 +27,7 @@ export function getRunVerdict(
 
     case "cancelled":
       return counts.completed === 0
-        ? "Cancelled before any scenario ran"
+        ? "Cancelled before any scenario finished"
         : `Cancelled after ${counts.completed} of ${counts.total} scenarios`;
 
     case "completed":
