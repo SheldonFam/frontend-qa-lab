@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Browser, BrowserContext, Page } from "playwright";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { createPage, launchBrowser } from "../../../browser/browser-manager.js";
 import { inspectPageTool } from "./inspect-page.tool.js";
 
@@ -83,32 +83,36 @@ describe("inspectPageTool", () => {
       },
     ]);
 
-    expect(result.data.formElements).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          tagName: "input",
-          type: "email",
-          name: "email",
-          placeholder: "Enter your email",
-          disabled: false,
-        }),
-        expect.objectContaining({
-          tagName: "textarea",
-          name: "message",
-          placeholder: "Enter your message",
-          disabled: false,
-        }),
-        expect.objectContaining({
-          tagName: "select",
-          name: "country",
-          disabled: false,
-          options: [
-            { text: "Malaysia", value: "my" },
-            { text: "Singapore", value: "sg" },
-          ],
-        }),
-      ]),
-    );
+    expect(result.data.formElements).toEqual([
+      {
+        tagName: "input",
+        type: "email",
+        role: "textbox",
+        name: "Enter your email",
+        placeholder: "Enter your email",
+        disabled: false,
+      },
+      {
+        tagName: "textarea",
+        type: null,
+        role: "textbox",
+        name: "Enter your message",
+        placeholder: "Enter your message",
+        disabled: false,
+      },
+      {
+        tagName: "select",
+        type: null,
+        role: "combobox",
+        name: null,
+        placeholder: null,
+        disabled: false,
+        options: [
+          { text: "Malaysia", value: "my" },
+          { text: "Singapore", value: "sg" },
+        ],
+      },
+    ]);
   });
 
   it("should list only visible links that have a name", async () => {
@@ -449,5 +453,142 @@ describe("inspectPageTool", () => {
     expect(result.data.links).toEqual([]);
 
     await svgPage.close();
+  });
+
+  it("should give form elements the same roles and names that fill_input and assert_visible use", async () => {
+    await page.setContent(`
+      <label for="search-input">Search Wikipedia</label>
+      <input id="search-input" type="search" name="search">
+      <input placeholder="What needs to be done?">
+      <input type="email" aria-label="Email address" name="email">
+      <label>Age <input type="number" name="age"></label>
+      <label><input type="checkbox" name="terms"> I agree</label>
+      <input type="text" name="nolabel">
+      <div aria-hidden="true"><label>Secret <input type="text"></label></div>
+    `);
+
+    const result = await inspectPageTool.execute({}, { page });
+
+    if (!result.success) {
+      throw new Error(result.error.message);
+    }
+
+    expect(
+      result.data.formElements.map((formElement) => ({
+        role: formElement.role,
+        name: formElement.name,
+      })),
+    ).toEqual([
+      { role: "searchbox", name: "Search Wikipedia" },
+      { role: "textbox", name: "What needs to be done?" },
+      { role: "textbox", name: "Email address" },
+      { role: "spinbutton", name: "Age" },
+      { role: "checkbox", name: "I agree" },
+      { role: "textbox", name: null },
+      { role: null, name: null },
+    ]);
+  });
+
+  it("should list at most 50 form elements", async () => {
+    const inputs = Array.from(
+      { length: 55 },
+      (_, index) => `<label>Field ${index + 1} <input></label>`,
+    ).join("");
+
+    await page.setContent(inputs);
+
+    const result = await inspectPageTool.execute({}, { page });
+
+    if (!result.success) {
+      throw new Error(result.error.message);
+    }
+
+    expect(result.data.formElements).toHaveLength(50);
+    expect(result.data.formElements[49]?.name).toBe("Field 50");
+  });
+
+  it("should skip a form element that disappears while it is read", async () => {
+    await page.setContent(`
+      <label>First <input></label>
+      <label id="second-label">Second <input></label>
+    `);
+
+    const locatorPrototype = Object.getPrototypeOf(
+      page.locator("body"),
+    ) as Locator;
+    const originalEvaluate = locatorPrototype.evaluate;
+    const evaluateSpy = vi
+      .spyOn(locatorPrototype, "evaluate")
+      .mockImplementationOnce(async function (
+        this: Locator,
+        ...evaluateArguments: Parameters<Locator["evaluate"]>
+      ) {
+        await page.evaluate(() =>
+          document.getElementById("second-label")?.remove(),
+        );
+
+        return originalEvaluate.apply(this, evaluateArguments);
+      });
+
+    const startTime = Date.now();
+    const result = await inspectPageTool.execute({}, { page });
+    const elapsedMs = Date.now() - startTime;
+
+    evaluateSpy.mockRestore();
+
+    if (!result.success) {
+      throw new Error(result.error.message);
+    }
+
+    expect(
+      result.data.formElements.map((formElement) => formElement.name),
+    ).toEqual(["First"]);
+    expect(elapsedMs).toBeLessThan(3000);
+  });
+
+  it("should skip a form element that disappears before its name is read", async () => {
+    await page.setContent(`
+      <label>First <input></label>
+      <label id="second-label">Second <input></label>
+    `);
+
+    const locatorPrototype = Object.getPrototypeOf(
+      page.locator("body"),
+    ) as Locator;
+    const originalEvaluate = locatorPrototype.evaluate;
+    let evaluateCallCount = 0;
+    const evaluateSpy = vi
+      .spyOn(locatorPrototype, "evaluate")
+      .mockImplementation(async function (
+        this: Locator,
+        ...evaluateArguments: Parameters<Locator["evaluate"]>
+      ) {
+        evaluateCallCount += 1;
+
+        const details = await originalEvaluate.apply(this, evaluateArguments);
+
+        if (evaluateCallCount === 2) {
+          await page.evaluate(() =>
+            document.getElementById("second-label")?.remove(),
+          );
+        }
+
+        return details;
+      });
+
+    const startTime = Date.now();
+    const result = await inspectPageTool.execute({}, { page });
+    const elapsedMs = Date.now() - startTime;
+
+    evaluateSpy.mockRestore();
+
+    if (!result.success) {
+      throw new Error(result.error.message);
+    }
+
+    expect(
+      result.data.formElements.map((formElement) => formElement.name),
+    ).toEqual(["First"]);
+    expect(elapsedMs).toBeLessThan(3000);
   });
 });

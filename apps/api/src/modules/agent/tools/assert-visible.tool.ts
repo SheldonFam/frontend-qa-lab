@@ -8,6 +8,8 @@ const assertVisibleParameters = z.strictObject({
     "link",
     "heading",
     "textbox",
+    "searchbox",
+    "spinbutton",
     "checkbox",
     "radio",
     "combobox",

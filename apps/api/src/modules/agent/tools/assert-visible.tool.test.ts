@@ -235,4 +235,41 @@ describe("assertVisibleTool", () => {
       error: null,
     });
   });
+
+  it("should pass for a search box, using the role and name inspect_page gives", async () => {
+    await page.setContent(`
+      <html>
+        <body>
+          <label for="search-input">Search Wikipedia</label>
+          <input id="search-input" type="search" name="search">
+        </body>
+      </html>
+    `);
+
+    const inspection = await inspectPageTool.execute({}, { page });
+
+    if (!inspection.success) {
+      throw new Error("inspect_page failed");
+    }
+
+    const formElement = inspection.data.formElements[0];
+
+    expect(formElement?.role).toBe("searchbox");
+
+    const result = await assertVisibleTool.execute(
+      { role: "searchbox", name: formElement?.name ?? "" },
+      { page },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        role: "searchbox",
+        name: "Search Wikipedia",
+        passed: true,
+        reason: "VISIBLE",
+      },
+      error: null,
+    });
+  });
 });
