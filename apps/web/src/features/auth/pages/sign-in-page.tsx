@@ -46,7 +46,7 @@ export function SignInPage() {
   });
 
   if (isPending) {
-    return <LoadingState message="Checking sign-in..." />;
+    return <LoadingState message="Checking sign-in..." fullScreen />;
   }
 
   if (session) {
