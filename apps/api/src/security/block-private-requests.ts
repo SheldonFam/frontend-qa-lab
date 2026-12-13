@@ -1,6 +1,6 @@
 import type { BrowserContext } from "playwright";
 
-import { isPublicUrl, isWebUrl } from "./is-public-url.js";
+import { isPublicUrl, isWebUrl, toWebUrl } from "./is-public-url.js";
 
 export async function blockPrivateRequests(
   context: BrowserContext,
@@ -14,5 +14,18 @@ export async function blockPrivateRequests(
     }
 
     await route.abort("blockedbyclient");
+  });
+
+  // route() never sees WebSockets, so they are checked here with the same address rules
+  await context.routeWebSocket("**/*", async (webSocketRoute) => {
+    if (await isPublicUrl(toWebUrl(webSocketRoute.url()))) {
+      webSocketRoute.connectToServer();
+      return;
+    }
+
+    await webSocketRoute.close({
+      code: 1008,
+      reason: "Connections to private addresses are blocked",
+    });
   });
 }

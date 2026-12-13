@@ -18,12 +18,19 @@ describe("blockPrivateRequests", () => {
   let server: Server;
   let serverUrl: string;
   const receivedPaths: string[] = [];
+  const receivedWebSocketPaths: string[] = [];
 
   beforeAll(async () => {
     server = createServer((request, response) => {
       receivedPaths.push(request.url ?? "");
       response.writeHead(200, { "Content-Type": "image/svg+xml" });
       response.end('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    });
+
+    // Every WebSocket starts with an upgrade request, so this records each WebSocket that reached the server
+    server.on("upgrade", (request, socket) => {
+      receivedWebSocketPaths.push(request.url ?? "");
+      socket.destroy();
     });
 
     await new Promise<void>((resolve, reject) => {
@@ -75,5 +82,41 @@ describe("blockPrivateRequests", () => {
 
     expect(receivedPaths).toContain("/public-image.svg");
     expect(receivedPaths).not.toContain("/private-image.svg");
+  });
+
+  it("should let public WebSockets through and block private ones", async () => {
+    vi.mocked(isPublicUrl).mockImplementation(
+      async (urlText) => !urlText.includes("private-socket"),
+    );
+
+    const context = await browser.newContext();
+
+    await blockPrivateRequests(context);
+
+    const page = await context.newPage();
+    const webSocketServerUrl = serverUrl.replace("http:", "ws:");
+
+    const closeCodes = await page.evaluate((baseUrl) => {
+      const openSocket = (path: string) =>
+        new Promise<number>((resolve) => {
+          const webSocket = new WebSocket(`${baseUrl}${path}`);
+
+          webSocket.onclose = (event) => {
+            resolve(event.code);
+          };
+        });
+
+      return Promise.all([
+        openSocket("/public-socket"),
+        openSocket("/private-socket"),
+      ]);
+    }, webSocketServerUrl);
+
+    await context.close();
+
+    expect(receivedWebSocketPaths).toContain("/public-socket");
+    expect(receivedWebSocketPaths).not.toContain("/private-socket");
+    expect(closeCodes[1]).toBe(1008);
+    expect(isPublicUrl).toHaveBeenCalledWith(`${serverUrl}/private-socket`);
   });
 });

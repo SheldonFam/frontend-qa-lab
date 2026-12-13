@@ -8,6 +8,28 @@ export function isWebUrl(url: URL): boolean {
   return WEB_PROTOCOLS.includes(url.protocol);
 }
 
+const WEB_SOCKET_TO_WEB_PROTOCOLS: Record<string, string> = {
+  "ws:": "http:",
+  "wss:": "https:",
+};
+
+export function toWebUrl(webSocketUrl: string): string {
+  if (!URL.canParse(webSocketUrl)) {
+    return webSocketUrl;
+  }
+
+  const url = new URL(webSocketUrl);
+  const webProtocol = WEB_SOCKET_TO_WEB_PROTOCOLS[url.protocol];
+
+  if (webProtocol === undefined) {
+    return webSocketUrl;
+  }
+
+  url.protocol = webProtocol;
+
+  return url.href;
+}
+
 function getHostnameWithoutBrackets(url: URL): string {
   return url.hostname.replace(/^\[|\]$/g, "");
 }
