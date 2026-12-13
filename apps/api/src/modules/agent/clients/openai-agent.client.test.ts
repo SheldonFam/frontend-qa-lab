@@ -193,7 +193,9 @@ describe("openAIAgentClient", () => {
     });
   });
 
-  it("should throw when OpenAI response is not completed", async () => {
+  it("should throw an AI service error when the answer is not completed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
     const response = {
       id: "response-3",
       status: "incomplete",
@@ -215,7 +217,68 @@ describe("openAIAgentClient", () => {
         ],
         tools: [],
       }),
-    ).rejects.toThrow("OpenAI response did not complete. Status: incomplete");
+    ).rejects.toThrow(
+      new AIServiceError("The AI service did not finish its answer."),
+    );
+  });
+
+  it("should throw an AI service error when the answer is empty", async () => {
+    const response = {
+      id: "response-4",
+      status: "completed",
+      output: [],
+      output_text: "",
+    };
+
+    const client = createOpenAIAgentClient(
+      createMockOpenAI(response),
+      "test-model",
+    );
+
+    const caughtError = await client
+      .generateResponse({
+        messages: [{ role: "user", content: "Inspect the login page." }],
+        tools: [],
+      })
+      .catch((error: unknown) => error);
+
+    expect(caughtError).toBeInstanceOf(AIServiceError);
+    expect((caughtError as AIServiceError).message).toBe(
+      "The AI service sent an empty answer.",
+    );
+  });
+
+  it("should throw an AI service error when the tool arguments cannot be read", async () => {
+    const response = {
+      id: "response-5",
+      status: "completed",
+      output: [
+        {
+          type: "function_call",
+          call_id: "call-1",
+          name: "click_element",
+          arguments: '{"role": "link", "name": ',
+        },
+      ],
+      output_text: "",
+    };
+
+    const client = createOpenAIAgentClient(
+      createMockOpenAI(response),
+      "test-model",
+    );
+
+    const caughtError = await client
+      .generateResponse({
+        messages: [{ role: "user", content: "Click the Next link." }],
+        tools: [],
+      })
+      .catch((error: unknown) => error);
+
+    expect(caughtError).toBeInstanceOf(AIServiceError);
+    expect((caughtError as AIServiceError).message).toBe(
+      "The AI service sent tool arguments that could not be read.",
+    );
   });
 });
 

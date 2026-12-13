@@ -13,6 +13,16 @@ type OpenAIResponseInput = Exclude<
   string
 >;
 
+function parseToolArguments(toolArguments: string): unknown {
+  try {
+    return JSON.parse(toolArguments) as unknown;
+  } catch {
+    throw new AIServiceError(
+      "The AI service sent tool arguments that could not be read.",
+    );
+  }
+}
+
 export function createOpenAIAgentClient(
   openai: OpenAIResponsesClient,
   modelName: string,
@@ -104,9 +114,9 @@ export function createOpenAIAgentClient(
         });
 
       if (response.status !== "completed") {
-        throw new Error(
-          `OpenAI response did not complete. Status: ${response.status}`,
-        );
+        console.error("OpenAI response did not complete:", response.status);
+
+        throw new AIServiceError("The AI service did not finish its answer.");
       }
 
       const functionCalls = response.output.filter(
@@ -117,7 +127,7 @@ export function createOpenAIAgentClient(
         const toolCalls = functionCalls.map((call) => ({
           id: call.call_id,
           name: call.name,
-          arguments: JSON.parse(call.arguments) as unknown,
+          arguments: parseToolArguments(call.arguments),
         }));
 
         const reasoningItems = response.output.filter(
@@ -132,9 +142,7 @@ export function createOpenAIAgentClient(
       }
 
       if (!response.output_text) {
-        throw new Error(
-          "OpenAI returned neither tool calls nor a final message.",
-        );
+        throw new AIServiceError("The AI service sent an empty answer.");
       }
 
       return {

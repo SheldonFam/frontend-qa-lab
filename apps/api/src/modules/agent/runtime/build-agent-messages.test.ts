@@ -37,7 +37,22 @@ describe("buildAgentMessages", () => {
     expect(systemMessage?.content).toContain(
       "use its name exactly as listed there",
     );
-    expect(systemMessage?.content).toContain("Do not try other guessed names");
+    expect(systemMessage?.content).toContain("do not try other guessed names");
+  });
+
+  it("should tell the agent to match listed names by meaning before trying a short name", () => {
+    const [systemMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    expect(systemMessage?.content).toContain(
+      'for "the Cart link", use a link listed as "Cart (3 items)"',
+    );
+    expect(systemMessage?.content).toContain(
+      "Never check a short name before a listed name that matches",
+    );
   });
 
   it("should give the agent an example and forbid using the plan's description as a name", () => {
