@@ -3,7 +3,7 @@ import { lookup } from "node:dns/promises";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isPublicUrl } from "./is-public-url.js";
+import { isPublicUrl, toWebUrl } from "./is-public-url.js";
 
 vi.mock("node:dns/promises", () => ({
   lookup: vi.fn(),
@@ -67,4 +67,22 @@ describe("isPublicUrl", () => {
     expect(await isPublicUrl("not a url")).toBe(false);
     expect(lookup).not.toHaveBeenCalled();
   });
+});
+
+describe("toWebUrl", () => {
+  it.each([
+    ["ws://example.com/socket", "http://example.com/socket"],
+    ["wss://example.com/socket?room=1", "https://example.com/socket?room=1"],
+    ["ws://127.0.0.1:8080/live", "http://127.0.0.1:8080/live"],
+    ["wss://[::1]:9000/", "https://[::1]:9000/"],
+  ])("should turn %s into %s", (webSocketUrl, webUrl) => {
+    expect(toWebUrl(webSocketUrl)).toBe(webUrl);
+  });
+
+  it.each(["https://example.com/page", "ftp://example.com/file", "not a url"])(
+    "should leave %s unchanged",
+    (text) => {
+      expect(toWebUrl(text)).toBe(text);
+    },
+  );
 });
