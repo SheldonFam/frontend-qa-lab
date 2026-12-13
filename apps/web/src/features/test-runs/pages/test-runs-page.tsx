@@ -16,7 +16,7 @@ import { EmptyState } from "../../../components/feedback/empty-state";
 import { ErrorState } from "../../../components/feedback/error-state";
 import { pluralize } from "../../../utils/pluralize";
 
-export function TestRunsPage() {
+export default function TestRunsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] =
     useState<TestRunStatusFilter>("all");

@@ -19,7 +19,7 @@ import { useNavigate } from "react-router";
 // The API rejects longer requirements (MAX_REQUIREMENTS_LENGTH in create-run.schema.ts)
 const MAX_REQUIREMENTS_LENGTH = 2000;
 
-export function TestConfigurationPage() {
+export default function TestConfigurationPage() {
   const [configuration, setConfiguration] = useState<TestConfiguration | null>(
     null,
   );

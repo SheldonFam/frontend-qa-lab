@@ -25,7 +25,7 @@ import { isRunFinished } from "../utils/is-run-finished";
 
 import classes from "./test-run-report-page.module.css";
 
-export function TestRunReportPage() {
+export default function TestRunReportPage() {
   const { id } = useParams<{ id: string }>();
 
   const { data: run, isPending, isError, error, refetch } = useTestRun(id);

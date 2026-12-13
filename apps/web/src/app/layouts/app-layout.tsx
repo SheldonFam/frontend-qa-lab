@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { AppShell, Drawer, useMantineTheme } from "@mantine/core";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { Outlet, useLocation } from "react-router";
 
 import { ErrorBoundary } from "../../components/feedback/error-boundary";
 import { ErrorState } from "../../components/feedback/error-state";
+import { LoadingState } from "../../components/feedback/loading-state";
 import { AppSidebar } from "../../components/layout/app-sidebar";
 import { AppHeader } from "../../components/layout/app-header";
 
@@ -53,7 +55,10 @@ export function AppLayout() {
             />
           }
         >
-          <Outlet />
+          {/* Inside the error boundary, so a page whose code fails to load shows the reload message */}
+          <Suspense fallback={<LoadingState message="Loading page..." />}>
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </AppShell.Main>
 
