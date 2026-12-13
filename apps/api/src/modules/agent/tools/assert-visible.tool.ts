@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Tool } from "../types/tool.types.js";
-import { createNameMatcher } from "../utils/create-name-matcher.js";
+import { findByRole } from "../utils/find-by-role.js";
 
 const assertVisibleParameters = z.strictObject({
   role: z.enum([
@@ -33,12 +33,9 @@ export const assertVisibleTool: Tool<
   parameters: assertVisibleParameters,
 
   execute: async ({ role, name }, { page }) => {
-    const matches = page.getByRole(role, {
-      name: createNameMatcher(name),
-      includeHidden: true,
-    });
+    const search = await findByRole(page, role, name);
 
-    if ((await matches.count()) === 0) {
+    if (search.status === "not_found") {
       return {
         success: true,
         data: {
@@ -51,16 +48,26 @@ export const assertVisibleTool: Tool<
       };
     }
 
-    const visibleCount = await matches.filter({ visible: true }).count();
-    const isVisible = visibleCount > 0;
+    if (search.status === "hidden") {
+      return {
+        success: true,
+        data: {
+          role,
+          name,
+          passed: false,
+          reason: "ELEMENT_NOT_VISIBLE",
+        },
+        error: null,
+      };
+    }
 
     return {
       success: true,
       data: {
         role,
         name,
-        passed: isVisible,
-        reason: isVisible ? "VISIBLE" : "ELEMENT_NOT_VISIBLE",
+        passed: true,
+        reason: "VISIBLE",
       },
       error: null,
     };

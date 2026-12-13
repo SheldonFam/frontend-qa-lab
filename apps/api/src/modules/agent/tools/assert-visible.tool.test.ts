@@ -10,6 +10,7 @@ import {
 import type { Browser, BrowserContext, Page } from "playwright";
 import { createPage, launchBrowser } from "../../../browser/browser-manager.js";
 import { assertVisibleTool } from "./assert-visible.tool.js";
+import { inspectPageTool } from "./inspect-page.tool.js";
 
 describe("assertVisibleTool", () => {
   let browser: Browser;
@@ -196,6 +197,40 @@ describe("assertVisibleTool", () => {
         name: "Personal",
         passed: false,
         reason: "ELEMENT_NOT_FOUND",
+      },
+      error: null,
+    });
+  });
+
+  it("should pass for a link with a hidden icon, using the name inspect_page gives", async () => {
+    await page.setContent(`
+      <html>
+        <body>
+          <a href="/page/2/">Next <span aria-hidden="true">→</span></a>
+        </body>
+      </html>
+    `);
+
+    const inspection = await inspectPageTool.execute({}, { page });
+
+    if (!inspection.success) {
+      throw new Error("inspect_page failed");
+    }
+
+    const linkName = inspection.data.links[0]?.name ?? "";
+
+    const result = await assertVisibleTool.execute(
+      { role: "link", name: linkName },
+      { page },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        role: "link",
+        name: "Next",
+        passed: true,
+        reason: "VISIBLE",
       },
       error: null,
     });
