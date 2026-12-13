@@ -41,7 +41,9 @@ function App() {
                 />
               }
             >
-              <Suspense fallback={<LoadingState message="Loading page..." />}>
+              <Suspense
+                fallback={<LoadingState message="Loading page..." fullScreen />}
+              >
                 <TestRunReportPage />
               </Suspense>
             </ErrorBoundary>

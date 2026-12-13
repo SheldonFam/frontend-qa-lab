@@ -56,7 +56,9 @@ export function AppLayout() {
           }
         >
           {/* Inside the error boundary, so a page whose code fails to load shows the reload message */}
-          <Suspense fallback={<LoadingState message="Loading page..." />}>
+          <Suspense
+            fallback={<LoadingState message="Loading page..." fullScreen />}
+          >
             <Outlet />
           </Suspense>
         </ErrorBoundary>
