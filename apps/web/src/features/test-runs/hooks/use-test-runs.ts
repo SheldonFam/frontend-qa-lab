@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type {
-  ApiCurrentScenario,
-  ApiRunStatus,
-  ApiRunUpdate,
-} from "../../../types/api";
+import type { ApiCurrentScenario, ApiRunStatus } from "../../../types/api";
 
 import { ApiError } from "../api/api-error";
 import {
@@ -18,6 +14,7 @@ import {
 } from "../api/test-run-api";
 
 import { isRunFinished } from "../utils/is-run-finished";
+import { readRunUpdate } from "../utils/read-run-update";
 import { toTestRun } from "../utils/to-test-run";
 
 const TEST_RUNS_KEY = ["test-runs"];
@@ -143,7 +140,15 @@ export function useTestRunUpdates(
     });
 
     eventSource.onmessage = (event: MessageEvent<string>) => {
-      const runUpdate = JSON.parse(event.data) as ApiRunUpdate;
+      const runUpdate = readRunUpdate(event.data);
+
+      if (runUpdate === null) {
+        // Reload the run from the API so the page still shows the latest state
+        void queryClient.invalidateQueries({
+          queryKey: [...TEST_RUNS_KEY, id],
+        });
+        return;
+      }
 
       queryClient.setQueryData([...TEST_RUNS_KEY, id], runUpdate.run);
       setCurrentScenario(runUpdate.currentScenario);
