@@ -128,7 +128,7 @@ export default function TestRunReportPage() {
 
             <Text size="xs" c="dimmed">
               Made by {APP_NAME} on {formatDate(new Date().toISOString())}. AI
-              text explains failures; the checks decide pass or fail.
+              text explains failures but does not decide pass or fail.
             </Text>
           </Stack>
         </Box>

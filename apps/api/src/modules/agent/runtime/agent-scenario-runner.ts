@@ -7,6 +7,7 @@ import { createAgentRuntime } from "./agent-runtime.js";
 import { buildAgentMessages } from "./build-agent-messages.js";
 import { buildAssertions } from "./build-assertions.js";
 import { getPageDetails } from "./get-page-details.js";
+import { getUnfinishedActions } from "./get-unfinished-actions.js";
 import { env } from "../../../config/env.js";
 import { isPublicUrl } from "../../../security/is-public-url.js";
 import { AIServiceError } from "../../../utils/ai-service-error.js";
@@ -137,6 +138,15 @@ export async function runAgentScenario(
 
     result.assertions = assertionResult.assertions;
     result.error = assertionResult.error;
+
+    // A click or fill that never worked means the plan was not followed, even when every check passed
+    const unfinishedActions = getUnfinishedActions(result.agentSteps);
+
+    if (unfinishedActions.length > 0) {
+      result.error = [result.error, ...unfinishedActions]
+        .filter(Boolean)
+        .join("; ");
+    }
 
     if (agentResult.status === "max_steps_reached") {
       result.error = [

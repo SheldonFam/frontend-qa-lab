@@ -98,4 +98,39 @@ export const agentCases: AgentCase[] = [
     ],
     expectedStatus: "passed",
   },
+  {
+    // Sending the form removes its fields, so a fill done after the click fails the scenario
+    name: "Form filled before sending",
+    route: "/form",
+    html: createHtmlPage(
+      "Form",
+      `<form id="contact-form">
+      <label>Your name <input type="text" /></label>
+      <label>Message <textarea></textarea></label>
+      <button type="submit">Send</button>
+    </form>
+    <script>
+      document.getElementById("contact-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        document.body.innerHTML = "<h1>Message sent</h1>";
+      });
+    </script>`,
+    ),
+    steps: [
+      { id: "step-1", action: "fill", target: "Name field", value: "Sheldon" },
+      {
+        id: "step-2",
+        action: "fill",
+        target: "Message field",
+        value: "Hello",
+      },
+      { id: "step-3", action: "click", target: "Send button" },
+      {
+        id: "step-4",
+        action: "assert_visible",
+        target: "Message sent heading",
+      },
+    ],
+    expectedStatus: "passed",
+  },
 ];
