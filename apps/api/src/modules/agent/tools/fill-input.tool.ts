@@ -1,8 +1,9 @@
 import { z } from "zod";
 import type { Tool } from "../types/tool.types.js";
-import { createNameMatcher } from "../utils/create-name-matcher.js";
+import { findByRole } from "../utils/find-by-role.js";
 
 const fillInputParameters = z.strictObject({
+  role: z.enum(["textbox", "searchbox", "spinbutton"]),
   name: z.string().trim().min(1),
   value: z.string(),
 });
@@ -18,46 +19,46 @@ export const fillInputTool: Tool<
 > = {
   name: "fill_input",
   description:
-    "Fill a webpage input or textarea using its accessible label. Capital letters in the label do not matter.",
+    "Fill a webpage input or textarea using its accessible role and name, as listed in the inspect_page form elements. Capital letters in the name do not matter.",
   parameters: fillInputParameters,
 
-  execute: async ({ name, value }, { page }) => {
-    const element = page.getByLabel(createNameMatcher(name));
+  execute: async ({ role, name, value }, { page }) => {
+    const search = await findByRole(page, role, name);
 
-    const count = await element.count();
-
-    if (count === 0) {
+    if (search.status === "not_found") {
       return {
         success: false,
         data: null,
         error: {
           code: "ELEMENT_NOT_FOUND",
-          message: `No input with label "${name}" was found`,
+          message: `No ${role} named "${name}" was found`,
         },
       };
     }
 
-    if (count > 1) {
-      return {
-        success: false,
-        data: null,
-        error: {
-          code: "AMBIGUOUS_ELEMENT",
-          message: `Multiple inputs with label "${name}" were found`,
-        },
-      };
-    }
-
-    if (!(await element.isVisible())) {
+    if (search.status === "hidden") {
       return {
         success: false,
         data: null,
         error: {
           code: "ELEMENT_NOT_VISIBLE",
-          message: `Input "${name}" is not visible`,
+          message: `${role} "${name}" is not visible`,
         },
       };
     }
+
+    if (search.visibleCount > 1) {
+      return {
+        success: false,
+        data: null,
+        error: {
+          code: "AMBIGUOUS_ELEMENT",
+          message: `${search.visibleCount} visible ${role} elements named "${name}" were found`,
+        },
+      };
+    }
+
+    const element = search.visibleMatches;
 
     if (!(await element.isEnabled())) {
       return {
@@ -65,7 +66,7 @@ export const fillInputTool: Tool<
         data: null,
         error: {
           code: "ELEMENT_DISABLED",
-          message: `Input "${name}" is disabled`,
+          message: `${role} "${name}" is disabled`,
         },
       };
     }
@@ -76,7 +77,7 @@ export const fillInputTool: Tool<
         data: null,
         error: {
           code: "ELEMENT_NOT_EDITABLE",
-          message: `Input "${name}" is not editable`,
+          message: `${role} "${name}" is not editable`,
         },
       };
     }

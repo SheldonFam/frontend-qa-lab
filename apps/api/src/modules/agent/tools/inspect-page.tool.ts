@@ -1,3 +1,4 @@
+import type { Locator } from "playwright";
 import { z } from "zod";
 
 import type { Tool } from "../types/tool.types.js";
@@ -5,6 +6,9 @@ import { isRecord } from "../utils/is-record.js";
 
 const MAX_LINKS = 50;
 const MAX_IMAGES = 50;
+const MAX_FORM_ELEMENTS = 50;
+// A form element can disappear while it is read, and Playwright would otherwise wait for it
+const FORM_ELEMENT_TIMEOUT_MS = 1000;
 
 type InspectPageResult = {
   url: string;
@@ -29,18 +33,23 @@ type InspectPageResult = {
     collectedLinks: number;
     truncated: boolean;
   };
-  formElements: {
-    tagName: "input" | "textarea" | "select";
-    type: string | null;
-    name: string | null;
-    placeholder: string | null;
-    disabled: boolean;
-    options?: {
-      text: string;
-      value: string;
-    }[];
+  formElements: FormElement[];
+};
+
+type FormElement = {
+  tagName: "input" | "textarea" | "select";
+  type: string | null;
+  role: string | null;
+  name: string | null;
+  placeholder: string | null;
+  disabled: boolean;
+  options?: {
+    text: string;
+    value: string;
   }[];
 };
+
+type FormElementDetails = Omit<FormElement, "role" | "name">;
 
 type PageItems = {
   headings: InspectPageResult["headings"];
@@ -108,6 +117,83 @@ function shortenLinkAddress(
   return fullAddress.href;
 }
 
+async function readFormElement(
+  formElementLocator: Locator,
+): Promise<FormElement | null> {
+  try {
+    const details = await formElementLocator.evaluate(
+      (element): FormElementDetails => {
+        const tagName = element.tagName.toLowerCase();
+
+        if (tagName === "input") {
+          const input = element as HTMLInputElement;
+
+          return {
+            tagName: "input",
+            type: input.type,
+            placeholder: input.placeholder || null,
+            disabled: input.disabled,
+          };
+        }
+
+        if (tagName === "textarea") {
+          const textarea = element as HTMLTextAreaElement;
+
+          return {
+            tagName: "textarea",
+            type: null,
+            placeholder: textarea.placeholder || null,
+            disabled: textarea.disabled,
+          };
+        }
+
+        const select = element as HTMLSelectElement;
+
+        return {
+          tagName: "select",
+          type: null,
+          placeholder: null,
+          disabled: select.disabled,
+          options: Array.from(select.options).map((option) => ({
+            text: option.textContent?.trim() ?? "",
+            value: option.value,
+          })),
+        };
+      },
+      undefined,
+      { timeout: FORM_ELEMENT_TIMEOUT_MS },
+    );
+
+    // Gives the same role and name that getByRole uses in fill_input and assert_visible
+    const accessibilityNodes = await formElementLocator.ariaSnapshotJSON({
+      timeout: FORM_ELEMENT_TIMEOUT_MS,
+    });
+    const accessibilityNode = Array.isArray(accessibilityNodes)
+      ? accessibilityNodes[0]
+      : undefined;
+
+    let role: string | null = null;
+    let name: string | null = null;
+
+    if (isRecord(accessibilityNode)) {
+      if (typeof accessibilityNode.role === "string") {
+        role = accessibilityNode.role;
+      }
+
+      if (
+        typeof accessibilityNode.name === "string" &&
+        accessibilityNode.name.length > 0
+      ) {
+        name = accessibilityNode.name;
+      }
+    }
+
+    return { ...details, role, name };
+  } catch {
+    return null;
+  }
+}
+
 const inspectPageParameters = z.strictObject({});
 
 export const inspectPageTool: Tool<
@@ -116,7 +202,7 @@ export const inspectPageTool: Tool<
 > = {
   name: "inspect_page",
   description:
-    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, images, and form elements. Heading, button, link and image names are the names to use with click_element and assert_visible. An image with an empty name has no alt text. Hidden headings, buttons, links and images are not listed.",
+    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, images, and form elements. Heading, button, link and image names are the names to use with click_element and assert_visible. Form element roles and names are the ones to use with fill_input and assert_visible. An image with an empty name has no alt text, and a form element with no name has no label. Hidden headings, buttons, links, images and form elements are not listed.",
   parameters: inspectPageParameters,
 
   execute: async (_args, context) => {
@@ -154,51 +240,21 @@ export const inspectPageTool: Tool<
           : shortenLinkAddress(link.href, baseAddress, pageOrigin),
     }));
 
-    const formElements = await page
+    const formElementLocators = await page
       .locator("input:visible, textarea:visible, select:visible")
-      .evaluateAll((elements) =>
-        elements.map((element) => {
-          const tagName = element.tagName.toLowerCase();
+      .all();
+    const formElements: FormElement[] = [];
 
-          if (tagName === "input") {
-            const input = element as HTMLInputElement;
+    for (const formElementLocator of formElementLocators.slice(
+      0,
+      MAX_FORM_ELEMENTS,
+    )) {
+      const formElement = await readFormElement(formElementLocator);
 
-            return {
-              tagName: "input" as const,
-              type: input.type,
-              name: input.name || null,
-              placeholder: input.placeholder || null,
-              disabled: input.disabled,
-            };
-          }
-
-          if (tagName === "textarea") {
-            const textarea = element as HTMLTextAreaElement;
-
-            return {
-              tagName: "textarea" as const,
-              type: null,
-              name: textarea.name || null,
-              placeholder: textarea.placeholder || null,
-              disabled: textarea.disabled,
-            };
-          }
-
-          const select = element as HTMLSelectElement;
-
-          return {
-            tagName: "select" as const,
-            type: null,
-            name: select.name || null,
-            placeholder: null,
-            disabled: select.disabled,
-            options: Array.from(select.options).map((option) => ({
-              text: option.textContent?.trim() ?? "",
-              value: option.value,
-            })),
-          };
-        }),
-      );
+      if (formElement !== null) {
+        formElements.push(formElement);
+      }
+    }
 
     return {
       success: true,
