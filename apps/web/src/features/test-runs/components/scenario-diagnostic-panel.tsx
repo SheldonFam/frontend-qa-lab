@@ -11,7 +11,9 @@ import {
 import type { ApiScenarioResult } from "../../../types/api";
 
 import { getAssertionDetails } from "../utils/get-assertion-details";
+import { getButtonLines } from "../utils/get-button-lines";
 import { getFriendlyError } from "../utils/get-friendly-error";
+import { getInputLine } from "../utils/get-input-line";
 
 import { AgentSteps } from "./agent-steps";
 import { ScenarioScreenshot } from "./scenario-screenshot";
@@ -65,9 +67,15 @@ export function ScenarioDiagnosticPanel({
     <Stack gap="md">
       {friendlyError && (
         <Stack gap={4}>
-          <Text fw={600} size="sm" c="red">
-            Execution Error
-          </Text>
+          {result.status === "error" ? (
+            <Text fw={600} size="sm">
+              Why it couldn't run
+            </Text>
+          ) : (
+            <Text fw={600} size="sm" c="red">
+              Execution Error
+            </Text>
+          )}
 
           <Text size="sm">{friendlyError.message}</Text>
 
@@ -186,10 +194,9 @@ export function ScenarioDiagnosticPanel({
         </Text>
 
         {result.buttons.length > 0 ? (
-          result.buttons.map((button, index) => (
-            <Text size="sm" key={index}>
-              {button.text || "(Unnamed button)"} ·{" "}
-              {button.disabled ? "Disabled" : "Enabled"}
+          getButtonLines(result.buttons).map((line) => (
+            <Text size="sm" key={line}>
+              {line}
             </Text>
           ))
         ) : (
@@ -207,11 +214,7 @@ export function ScenarioDiagnosticPanel({
         {result.inputs.length > 0 ? (
           result.inputs.map((input, index) => (
             <Text size="sm" key={index}>
-              {input.type}
-              {input.name ? ` · ${input.name}` : ""}
-              {input.placeholder ? ` · ${input.placeholder}` : ""}
-              {" · "}
-              {input.disabled ? "Disabled" : "Enabled"}
+              {getInputLine(input)}
             </Text>
           ))
         ) : (

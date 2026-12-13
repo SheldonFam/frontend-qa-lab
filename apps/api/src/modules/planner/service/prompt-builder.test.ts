@@ -100,6 +100,23 @@ describe("buildPlannerPrompt", () => {
       "Use assert_images_loaded when the requirements ask to check that images load or are not broken",
     );
   });
+
+  it("should tell the planner to check headings and other elements with assert_visible", () => {
+    const result = buildPlannerPrompt({
+      targetUrl: "https://example.com",
+      languages: ["en"],
+      routes: ["/"],
+      viewports: [{ name: "Desktop", width: 1440, height: 900 }],
+      requirements: "The page shows the heading 'todos'",
+    });
+
+    expect(result.systemPrompt).toContain(
+      "Use assert_visible for headings, buttons, links, images and form fields",
+    );
+    expect(result.systemPrompt).toContain(
+      "Use assert_text only for plain text that is none of these",
+    );
+  });
 });
 
 type RunInputInPrompt = {

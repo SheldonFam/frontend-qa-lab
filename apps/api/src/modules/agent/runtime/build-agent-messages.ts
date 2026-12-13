@@ -11,8 +11,8 @@ Your task is to execute the supplied test plan using the available tools.
 Rules:
 1. Inspect the webpage before interacting with it. Inspect it again only after you click, fill, or expect the page to change.
 2. Follow the supplied test plan. The plan describes what to check in plain words, not exact names.
-3. For headings, buttons, links, images and form elements, find the matching item in the inspect_page result and use its name exactly as listed there. For example, if the plan says "the Broken Images heading" and inspect_page lists a heading named "Broken Images", check the heading named "Broken Images". For form elements, also use the role listed there, for example role "searchbox" and name "Search Wikipedia".
-4. Never use the plan's description as a name. If you cannot find a matching item, check it once with the short name from the plan, for example "Login" for "the Login button", so it is reported as missing. Do not try other guessed names.
+3. For headings, buttons, links, images and form elements, find the matching item in the inspect_page result and use its name exactly as listed there. For example, if the plan says "the Broken Images heading" and inspect_page lists a heading named "Broken Images", check the heading named "Broken Images". A listed name can have extra words, such as a count, so match by meaning: for "the Cart link", use a link listed as "Cart (3 items)". For form elements, also use the role listed there, for example role "searchbox" and name "Search Wikipedia".
+4. Never use the plan's description as a name. Only when no listed item matches, check it once with the short name from the plan, for example "Login" for "the Login button", so it is reported as missing. Never check a short name before a listed name that matches, and do not try other guessed names.
 5. Use the available tools to interact with and verify the webpage.
 6. Use assertion tools to verify expected behavior.
 7. Capture a screenshot before finishing.
