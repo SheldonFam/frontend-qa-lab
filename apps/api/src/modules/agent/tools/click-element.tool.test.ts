@@ -10,6 +10,7 @@ import {
 import type { Browser, BrowserContext, Page } from "playwright";
 import { createPage, launchBrowser } from "../../../browser/browser-manager.js";
 import { clickElementTool } from "./click-element.tool.js";
+import { inspectPageTool } from "./inspect-page.tool.js";
 
 describe("clickElementTool", () => {
   let browser: Browser;
@@ -280,4 +281,102 @@ describe("clickElementTool", () => {
 
     expect(await page.locator("body").getAttribute("data-clicked")).toBeNull();
   }, 20_000);
+
+  it("should click a link by the name inspect_page gives when the link has a hidden icon", async () => {
+    await page.setContent(`
+      <html>
+        <body>
+          <a href="#page-2" onclick="document.body.dataset.clicked = 'next'">Next <span aria-hidden="true">→</span></a>
+        </body>
+      </html>
+    `);
+
+    const inspection = await inspectPageTool.execute({}, { page });
+
+    if (!inspection.success) {
+      throw new Error("inspect_page failed");
+    }
+
+    const linkName = inspection.data.links[0]?.name ?? "";
+
+    expect(linkName).toBe("Next");
+
+    const result = await clickElementTool.execute(
+      { role: "link", name: linkName },
+      { page },
+    );
+
+    expect(result.success).toBe(true);
+    expect(await page.locator("body").getAttribute("data-clicked")).toBe(
+      "next",
+    );
+  });
+
+  it("should click a button whose hidden icon comes from CSS", async () => {
+    await page.setContent(`
+      <html>
+        <head>
+          <style>.icon::before { content: "★"; }</style>
+        </head>
+        <body>
+          <button onclick="document.body.dataset.clicked = 'favourite'"><span class="icon" aria-hidden="true"></span> Favourite</button>
+        </body>
+      </html>
+    `);
+
+    const result = await clickElementTool.execute(
+      { role: "button", name: "Favourite" },
+      { page },
+    );
+
+    expect(result.success).toBe(true);
+    expect(await page.locator("body").getAttribute("data-clicked")).toBe(
+      "favourite",
+    );
+  });
+
+  it("should return ELEMENT_NOT_VISIBLE for a zero-size button with a hidden icon", async () => {
+    await page.setContent(`
+      <html>
+        <body>
+          <button style="width: 0; height: 0; padding: 0; border: 0; overflow: hidden">Next <span aria-hidden="true">→</span></button>
+        </body>
+      </html>
+    `);
+
+    const result = await clickElementTool.execute(
+      { role: "button", name: "Next" },
+      { page },
+    );
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.code).toBe("ELEMENT_NOT_VISIBLE");
+    }
+  });
+
+  it("should not click a button inside an area hidden from screen readers", async () => {
+    await page.setContent(`
+      <html>
+        <body>
+          <div aria-hidden="true">
+            <button onclick="document.body.dataset.clicked = 'close'">Close</button>
+          </div>
+        </body>
+      </html>
+    `);
+
+    const result = await clickElementTool.execute(
+      { role: "button", name: "Close" },
+      { page },
+    );
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.code).toBe("ELEMENT_NOT_VISIBLE");
+    }
+    expect(await page.locator("body").getAttribute("data-clicked")).toBeNull();
+  });
 });

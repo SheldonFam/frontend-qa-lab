@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Tool } from "../types/tool.types.js";
-import { createNameMatcher } from "../utils/create-name-matcher.js";
+import { findByRole } from "../utils/find-by-role.js";
 
 const CLICK_TIMEOUT_MS = 5000;
 
@@ -26,12 +26,9 @@ export const clickElementTool: Tool<
   parameters: clickElementParameters,
 
   execute: async ({ role, name, occurrence }, { page }) => {
-    const matches = page.getByRole(role, {
-      name: createNameMatcher(name),
-      includeHidden: true,
-    });
+    const search = await findByRole(page, role, name);
 
-    if ((await matches.count()) === 0) {
+    if (search.status === "not_found") {
       return {
         success: false,
         data: null,
@@ -42,10 +39,7 @@ export const clickElementTool: Tool<
       };
     }
 
-    const visibleMatches = matches.filter({ visible: true });
-    const visibleCount = await visibleMatches.count();
-
-    if (visibleCount === 0) {
+    if (search.status === "hidden") {
       return {
         success: false,
         data: null,
@@ -55,6 +49,8 @@ export const clickElementTool: Tool<
         },
       };
     }
+
+    const { visibleMatches, visibleCount } = search;
 
     if (visibleCount > 1 && occurrence === undefined) {
       return {
