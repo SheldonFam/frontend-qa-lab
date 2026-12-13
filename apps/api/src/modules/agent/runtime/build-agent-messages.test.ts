@@ -70,6 +70,19 @@ describe("buildAgentMessages", () => {
     );
   });
 
+  it("should tell the agent to do the plan's steps in the given order", () => {
+    const [systemMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    expect(systemMessage?.content).toContain("do its steps in the given order");
+    expect(systemMessage?.content).toContain(
+      "fill in every field the plan lists before clicking the button that sends the form",
+    );
+  });
+
   it("should tell the agent not to say whether the test passed", () => {
     const [systemMessage] = buildAgentMessages(
       "https://example.com",

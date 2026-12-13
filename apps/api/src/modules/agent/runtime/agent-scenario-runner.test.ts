@@ -284,6 +284,113 @@ describe("runAgentScenario", () => {
     expect(path.isAbsolute(expectedScreenshotPath)).toBe(false);
   });
 
+  it("should fail the scenario when a fill never worked, even though every check passed", async () => {
+    const runtime = createRuntime();
+
+    runtime.agentSteps.push({
+      tool: "fill_input",
+      arguments: { role: "textbox", name: "Text input", value: "Hello" },
+      success: false,
+      passed: null,
+      error: 'No textbox named "Text input" was found',
+    });
+
+    runtime.toolCallResults.push({
+      toolName: "assert_url",
+      result: {
+        success: true,
+        data: {
+          expectedPath: "/",
+          actualPath: "/",
+          passed: true,
+          reason: "URL_MATCHED",
+        },
+        error: null,
+      },
+    });
+
+    runtime.runAgent.mockResolvedValue({
+      status: "completed",
+      message: "Done",
+      steps: 2,
+      messages: [],
+    });
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    const result = await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      testPlan,
+      "run-1",
+    );
+
+    expect(result.status).toBe("failed");
+    expect(result.error).toBe(
+      'fill_input: No textbox named "Text input" was found',
+    );
+  });
+
+  it("should pass the scenario when a failed click worked when it was tried again", async () => {
+    const runtime = createRuntime();
+
+    runtime.agentSteps.push(
+      {
+        tool: "click_element",
+        arguments: { role: "button", name: "Close" },
+        success: false,
+        passed: null,
+        error: '2 visible button elements named "Close" were found',
+      },
+      {
+        tool: "click_element",
+        arguments: { role: "button", name: "Close", occurrence: 2 },
+        success: true,
+        passed: null,
+        error: null,
+      },
+    );
+
+    runtime.toolCallResults.push({
+      toolName: "assert_url",
+      result: {
+        success: true,
+        data: {
+          expectedPath: "/",
+          actualPath: "/",
+          passed: true,
+          reason: "URL_MATCHED",
+        },
+        error: null,
+      },
+    });
+
+    runtime.runAgent.mockResolvedValue({
+      status: "completed",
+      message: "Done",
+      steps: 3,
+      messages: [],
+    });
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    const result = await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      testPlan,
+      "run-1",
+    );
+
+    expect(result.status).toBe("passed");
+    expect(result.error).toBeNull();
+  });
+
   it("should save the steps and the summary of the agent", async () => {
     const runtime = createRuntime();
 

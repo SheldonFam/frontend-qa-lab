@@ -71,7 +71,7 @@ export function AgentSteps({ steps, summary }: AgentStepsProps) {
           </Text>
 
           <Text size="xs" c="dimmed">
-            Written by AI. The assertions decide pass or fail.
+            Written by AI. It does not decide pass or fail.
           </Text>
         </Stack>
       )}
