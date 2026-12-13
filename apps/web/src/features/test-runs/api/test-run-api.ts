@@ -28,6 +28,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (response.status === UNAUTHORIZED_STATUS) {
     // A full page load clears the saved session, so the sign-in check runs again
     window.location.assign("/sign-in");
+
+    // Code keeps running until the sign-in page loads, so this never settles and no error shows in the meantime
+    return new Promise<never>(() => {});
   }
 
   let body: ApiSuccessResponse<T> | ApiErrorResponse;
