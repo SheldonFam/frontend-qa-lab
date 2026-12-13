@@ -12,7 +12,7 @@ import { RunSetup } from "../components/run-setup";
 import { ScenarioResultsCard } from "../components/scenario-results-card";
 import { useTestRun, useTestRunUpdates } from "../hooks/use-test-runs";
 
-export function TestRunDetailPage() {
+export default function TestRunDetailPage() {
   const { id } = useParams<{ id: string }>();
 
   const { data: run, isPending, isError, error, refetch } = useTestRun(id);
