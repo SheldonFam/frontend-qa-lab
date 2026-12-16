@@ -26,6 +26,8 @@ const allowedTools = [
   "inspect_page",
   "click_element",
   "fill_input",
+  "set_checked",
+  "select_option",
   "assert_visible",
   "assert_text",
   "assert_url",

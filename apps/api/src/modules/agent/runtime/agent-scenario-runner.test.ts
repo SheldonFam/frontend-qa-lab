@@ -166,6 +166,25 @@ describe("runAgentScenario", () => {
     );
   });
 
+  it("should let the agent tick checkboxes and choose dropdown options", async () => {
+    const runtime = createRuntime();
+
+    runtime.runAgent.mockRejectedValue(new Error("Stop after the page opens"));
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    await runAgentScenario(browser, configuration, scenario, testPlan, "run-1");
+
+    expect(createAgentRuntime).toHaveBeenCalledWith(
+      browser,
+      expect.objectContaining({
+        allowedTools: expect.arrayContaining(["set_checked", "select_option"]),
+      }),
+    );
+  });
+
   it("should give the step callback to the agent runtime", async () => {
     const runtime = createRuntime();
     const onAgentStep = vi.fn();

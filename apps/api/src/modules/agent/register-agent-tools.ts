@@ -7,6 +7,8 @@ import { assertUrlTool } from "./tools/assert-url.tool.js";
 import { assertImagesLoadedTool } from "./tools/assert-images-loaded.tool.js";
 import { takeScreenshotTool } from "./tools/take-screenshot.tool.js";
 import { clickElementTool } from "./tools/click-element.tool.js";
+import { setCheckedTool } from "./tools/set-checked.tool.js";
+import { selectOptionTool } from "./tools/select-option.tool.js";
 import type { Tool } from "./types/tool.types.js";
 
 function registerOnce<TArgs, TResult>(tool: Tool<TArgs, TResult>): void {
@@ -24,4 +26,6 @@ export function registerAgentTools(): void {
   registerOnce(assertImagesLoadedTool);
   registerOnce(takeScreenshotTool);
   registerOnce(clickElementTool);
+  registerOnce(setCheckedTool);
+  registerOnce(selectOptionTool);
 }

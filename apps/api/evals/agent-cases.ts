@@ -133,4 +133,45 @@ export const agentCases: AgentCase[] = [
     ],
     expectedStatus: "passed",
   },
+  {
+    // The confirmation shows what was really chosen, so a missed tick or pick fails the check
+    name: "Checkbox ticked and dropdown option chosen",
+    route: "/settings",
+    html: createHtmlPage(
+      "Settings",
+      `<form id="settings-form">
+      <label><input type="checkbox" id="newsletter" /> Newsletter</label>
+      <label>Plan
+        <select id="plan">
+          <option>Basic</option>
+          <option>Pro</option>
+        </select>
+      </label>
+      <button type="submit">Save</button>
+    </form>
+    <script>
+      document.getElementById("settings-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        let newsletter = "no";
+        if (document.getElementById("newsletter").checked) {
+          newsletter = "yes";
+        }
+        const plan = document.getElementById("plan").value;
+        document.body.innerHTML = "<p>Newsletter: " + newsletter + ", Plan: " + plan + "</p>";
+      });
+    </script>`,
+    ),
+    steps: [
+      { id: "step-1", action: "click", target: "Newsletter checkbox" },
+      { id: "step-2", action: "fill", target: "Plan dropdown", value: "Pro" },
+      { id: "step-3", action: "click", target: "Save button" },
+      {
+        id: "step-4",
+        action: "assert_text",
+        target: "confirmation",
+        expectedResult: "Newsletter: yes, Plan: Pro",
+      },
+    ],
+    expectedStatus: "passed",
+  },
 ];
