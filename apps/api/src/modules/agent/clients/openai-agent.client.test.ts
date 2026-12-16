@@ -351,6 +351,123 @@ describe("openAIAgentClient errors", () => {
     );
   });
 
+  describe("when Groq rejects a tool call", () => {
+    // Copied from a real Groq answer: the AI tried to click a checkbox
+    const rejectedCheckboxClick = {
+      message:
+        "Tool call validation failed: tool call validation failed: parameters for tool click_element did not match schema: errors: [`/role`: value must be one of 'button', 'link']",
+      type: "invalid_request_error",
+      code: "tool_use_failed",
+      failed_generation:
+        '{"name": "click_element", "arguments": {"name":"Default checkbox","role":"checkbox"}}',
+    };
+
+    it("should name the action the robot can't do", async () => {
+      const providerError = new OpenAI.APIError(
+        400,
+        rejectedCheckboxClick,
+        rejectedCheckboxClick.message,
+        undefined,
+      );
+
+      await expect(generateResponseWith(providerError)).rejects.toThrow(
+        'The robot can\'t do this yet: the AI tried to use click_element on a checkbox named "Default checkbox".',
+      );
+    });
+
+    it("should use a general message when the rejected call is not readable", async () => {
+      const providerError = new OpenAI.APIError(
+        400,
+        {
+          ...rejectedCheckboxClick,
+          failed_generation: '<function=click_element>{"name": "Default',
+        },
+        "Failed to call a function.",
+        undefined,
+      );
+
+      await expect(generateResponseWith(providerError)).rejects.toThrow(
+        "The AI sent an action the robot could not use.",
+      );
+    });
+
+    it("should use a general message when Groq does not send the rejected call", async () => {
+      const providerError = new OpenAI.APIError(
+        400,
+        {
+          message:
+            "tool call validation failed: attempted to call tool 'press_key' which was not in request.tools",
+          type: "invalid_request_error",
+          code: "tool_use_failed",
+        },
+        "tool call validation failed",
+        undefined,
+      );
+
+      await expect(generateResponseWith(providerError)).rejects.toThrow(
+        "The AI sent an action the robot could not use.",
+      );
+    });
+
+    it("should keep the status message for other 400 errors", async () => {
+      const providerError = new OpenAI.APIError(
+        400,
+        {
+          message: "Invalid model",
+          type: "invalid_request_error",
+          code: "model_not_found",
+        },
+        "Invalid model",
+        undefined,
+      );
+
+      await expect(generateResponseWith(providerError)).rejects.toThrow(
+        "The AI service returned an error (400).",
+      );
+    });
+
+    it("should name the action after the real OpenAI client reads Groq's answer, without retrying", async () => {
+      let requestCount = 0;
+
+      const server = createServer((_request, response) => {
+        requestCount += 1;
+        response.writeHead(400, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: rejectedCheckboxClick }));
+      });
+
+      await new Promise<void>((resolve) => {
+        server.listen(0, "127.0.0.1", resolve);
+      });
+
+      const address = server.address();
+
+      if (!address || typeof address === "string") {
+        throw new Error("Unable to get the test server address");
+      }
+
+      const openai = new OpenAI({
+        apiKey: "test-key",
+        baseURL: `http://127.0.0.1:${address.port}/v1`,
+      });
+      const client = createOpenAIAgentClient(openai, "test-model");
+
+      const caughtError = await client
+        .generateResponse({
+          messages: [{ role: "user", content: "Tick the checkbox." }],
+          tools: [],
+        })
+        .catch((error: unknown) => error);
+
+      server.close();
+
+      expect(caughtError).toBeInstanceOf(AIServiceError);
+      expect((caughtError as AIServiceError).message).toBe(
+        'The robot can\'t do this yet: the AI tried to use click_element on a checkbox named "Default checkbox".',
+      );
+      expect(requestCount).toBe(1);
+    });
+  });
+
   it("should explain when the AI service takes too long", async () => {
     await expect(
       generateResponseWith(new OpenAI.APIConnectionTimeoutError()),
