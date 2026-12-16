@@ -95,7 +95,10 @@ Rules:
 18. Use assert_visible for headings, buttons, links, images and form fields, for example "the Data Tables heading".
     Use assert_text only for plain text that is none of these, for example a sentence or a price.
 
-19. Return only a structured test plan matching the expected schema.
+19. When the requirements ask to search for something or to send a form, add a click step on the button that sends it, for example "the Search button" or "the Submit button", right after the last fill step.
+    Add it even when the requirements do not name the button, because the page only changes after it is clicked.
+
+20. Return only a structured test plan matching the expected schema.
 `;
 
   const serializedInput = escapeAngleBrackets(
