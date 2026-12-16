@@ -351,6 +351,71 @@ describe("openAIAgentClient errors", () => {
     );
   });
 
+  describe("when the request is too large for the AI service", () => {
+    // The shape of Groq's answer when one request is bigger than the plan's tokens per minute
+    const requestTooLarge = {
+      message:
+        "Request too large for model `openai/gpt-oss-120b` in organization `org_test` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 8102, please reduce your message size and try again.",
+      type: "tokens",
+      code: "rate_limit_exceeded",
+    };
+
+    const tooMuchTextMessage =
+      "The robot sent too much text to the AI service at once, usually because the page is very long.";
+
+    it("should say that too much text was sent", async () => {
+      const providerError = new OpenAI.APIError(
+        413,
+        requestTooLarge,
+        requestTooLarge.message,
+        undefined,
+      );
+
+      await expect(generateResponseWith(providerError)).rejects.toThrow(
+        tooMuchTextMessage,
+      );
+    });
+
+    it("should say that too much text was sent after the real OpenAI client reads the answer, without retrying", async () => {
+      let requestCount = 0;
+
+      const server = createServer((_request, response) => {
+        requestCount += 1;
+        response.writeHead(413, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: requestTooLarge }));
+      });
+
+      await new Promise<void>((resolve) => {
+        server.listen(0, "127.0.0.1", resolve);
+      });
+
+      const address = server.address();
+
+      if (!address || typeof address === "string") {
+        throw new Error("Unable to get the test server address");
+      }
+
+      const openai = new OpenAI({
+        apiKey: "test-key",
+        baseURL: `http://127.0.0.1:${address.port}/v1`,
+      });
+      const client = createOpenAIAgentClient(openai, "test-model");
+
+      const caughtError = await client
+        .generateResponse({
+          messages: [{ role: "user", content: "Check this long page." }],
+          tools: [],
+        })
+        .catch((error: unknown) => error);
+
+      server.close();
+
+      expect(caughtError).toBeInstanceOf(AIServiceError);
+      expect((caughtError as AIServiceError).message).toBe(tooMuchTextMessage);
+      expect(requestCount).toBe(1);
+    });
+  });
+
   describe("when Groq rejects a tool call", () => {
     // Copied from a real Groq answer: the AI tried to click a checkbox
     const rejectedCheckboxClick = {
