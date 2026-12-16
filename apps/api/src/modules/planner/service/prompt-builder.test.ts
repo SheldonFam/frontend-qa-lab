@@ -117,6 +117,23 @@ describe("buildPlannerPrompt", () => {
       "Use assert_text only for plain text that is none of these",
     );
   });
+
+  it("should tell the planner to click the button that sends a search or a form", () => {
+    const result = buildPlannerPrompt({
+      targetUrl: "https://example.com",
+      languages: ["en"],
+      routes: ["/"],
+      viewports: [{ name: "Desktop", width: 1440, height: 900 }],
+      requirements: "Search for 'Boston' and check that Boston teams are shown",
+    });
+
+    expect(result.systemPrompt).toContain(
+      "When the requirements ask to search for something or to send a form, add a click step on the button that sends it",
+    );
+    expect(result.systemPrompt).toContain(
+      "Add it even when the requirements do not name the button",
+    );
+  });
 });
 
 type RunInputInPrompt = {

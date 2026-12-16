@@ -75,6 +75,22 @@ export const plannerCases: PlannerCase[] = [
     ],
   },
   {
+    // The requirements do not name the Search button, and without it the search never runs
+    name: "Search sent before checking",
+    input: createInput({
+      requirements:
+        "Search for 'Boston' in the team search box and check that the table shows Boston teams.",
+      routes: ["/teams"],
+    }),
+    checks: [
+      hasStepsInOrder([
+        { actions: ["fill"], text: "boston" },
+        { actions: ["click"], text: "search" },
+        { actions: ["assert_text", "assert_visible"], text: "boston" },
+      ]),
+    ],
+  },
+  {
     name: "Address after a click",
     input: createInput({
       requirements:
