@@ -83,6 +83,21 @@ describe("buildAgentMessages", () => {
     );
   });
 
+  it("should tell the agent which tools tick checkboxes and choose dropdown options", () => {
+    const [systemMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    expect(systemMessage?.content).toContain(
+      "Use set_checked to tick or untick a checkbox or to choose a radio button, and select_option to choose an option in a dropdown",
+    );
+    expect(systemMessage?.content).toContain(
+      'even when the plan says "click" or "fill"',
+    );
+  });
+
   it("should tell the agent not to say whether the test passed", () => {
     const [systemMessage] = buildAgentMessages(
       "https://example.com",

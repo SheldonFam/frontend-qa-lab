@@ -155,6 +155,39 @@ describe("getUnfinishedActions", () => {
     ]);
   });
 
+  it("should return a tick or a dropdown choice that never worked", () => {
+    const result = getUnfinishedActions([
+      createFailedStep(
+        "set_checked",
+        { role: "checkbox", name: "Newsletter", checked: true },
+        'No checkbox named "Newsletter" was found',
+      ),
+      createFailedStep(
+        "select_option",
+        { name: "Plan", option: "Gold" },
+        'Dropdown "Plan" has no option "Gold". Its options are: Basic, Pro',
+      ),
+    ]);
+
+    expect(result).toEqual([
+      'set_checked: No checkbox named "Newsletter" was found',
+      'select_option: Dropdown "Plan" has no option "Gold". Its options are: Basic, Pro',
+    ]);
+  });
+
+  it("should not return a dropdown choice that worked when it was tried again", () => {
+    const result = getUnfinishedActions([
+      createFailedStep(
+        "select_option",
+        { name: "Plan", option: "pro" },
+        'Dropdown "Plan" has no option "pro". Its options are: Basic, Pro',
+      ),
+      createWorkedStep("select_option", { name: "Plan", option: "Pro" }),
+    ]);
+
+    expect(result).toEqual([]);
+  });
+
   it("should return the same failure only once", () => {
     const failedClick = createFailedStep(
       "click_element",

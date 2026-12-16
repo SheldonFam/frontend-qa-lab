@@ -281,6 +281,49 @@ describe("Agent Runtime", () => {
     }
   });
 
+  it("should offer the checkbox and dropdown tools to the agent client", async () => {
+    const runtime = await createAgentRuntime(browser, {
+      runId: "run-checkbox",
+      scenarioId: "scenario-checkbox",
+      viewport: {
+        width: 1280,
+        height: 720,
+      },
+      language: "en",
+      allowedTools: ["set_checked", "select_option"],
+    });
+
+    try {
+      let receivedToolNames: string[] = [];
+
+      const client: AgentClient = {
+        generateResponse: async ({ tools }) => {
+          receivedToolNames = tools.map((tool) => tool.name);
+
+          return {
+            type: "final",
+            message: "Tool definitions received.",
+          };
+        },
+      };
+
+      await runtime.runAgent({
+        client,
+        messages: [
+          {
+            role: "user",
+            content: "Tick the checkbox.",
+          },
+        ],
+        maxSteps: 5,
+      });
+
+      expect(receivedToolNames).toEqual(["set_checked", "select_option"]);
+    } finally {
+      await runtime.close();
+    }
+  });
+
   it("should record the tools that the agent runs", async () => {
     const runtime = await createAgentRuntime(browser, {
       runId: "run-7",

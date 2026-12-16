@@ -202,7 +202,7 @@ export const inspectPageTool: Tool<
 > = {
   name: "inspect_page",
   description:
-    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, images, and form elements. Heading, button, link and image names are the names to use with click_element and assert_visible. Form element roles and names are the ones to use with fill_input and assert_visible. An image with an empty name has no alt text, and a form element with no name has no label. Hidden headings, buttons, links, images and form elements are not listed.",
+    "Inspect the current webpage and retrieve its URL, title, headings, buttons, links, images, and form elements. Heading, button, link and image names are the names to use with click_element and assert_visible. Form element roles and names are the ones to use with fill_input, set_checked, select_option and assert_visible. An image with an empty name has no alt text, and a form element with no name has no label. Hidden headings, buttons, links, images and form elements are not listed.",
   parameters: inspectPageParameters,
 
   execute: async (_args, context) => {
