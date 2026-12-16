@@ -3,6 +3,7 @@ import { z } from "zod";
 
 const RATE_LIMIT_STATUS = 429;
 const UNAUTHORIZED_STATUS = 401;
+const REQUEST_TOO_LARGE_STATUS = 413;
 // Groq's code when it rejects a tool call from the AI before our tools see it
 const REJECTED_TOOL_CALL_CODE = "tool_use_failed";
 const UNUSABLE_ACTION_MESSAGE =
@@ -68,6 +69,10 @@ export function getOpenAIErrorMessage(error: unknown): string {
 
   if (error.status === UNAUTHORIZED_STATUS) {
     return "The AI service rejected the API key.";
+  }
+
+  if (error.status === REQUEST_TOO_LARGE_STATUS) {
+    return "The robot sent too much text to the AI service at once, usually because the page is very long.";
   }
 
   if (error.code === REJECTED_TOOL_CALL_CODE) {
