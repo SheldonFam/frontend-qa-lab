@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Tool } from "../types/tool.types.js";
+import { toReadableAddress } from "../utils/to-readable-address.js";
 
 const assertUrlParameters = z.strictObject({
   expectedPath: z.string().trim().min(1),
@@ -23,9 +24,10 @@ export const assertUrlTool: Tool<
 
   execute: async ({ expectedPath }, { page }) => {
     const actualUrl = new URL(page.url());
-    const actualPath = actualUrl.pathname;
+    const actualPath = toReadableAddress(actualUrl.pathname);
 
-    const passed = actualPath === expectedPath;
+    // The browser keeps letters outside English as %-codes, but the AI may write them as letters
+    const passed = actualPath === toReadableAddress(expectedPath);
 
     return {
       success: true,

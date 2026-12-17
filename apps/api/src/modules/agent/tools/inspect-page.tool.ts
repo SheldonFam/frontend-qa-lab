@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { Tool } from "../types/tool.types.js";
 import { isRecord } from "../utils/is-record.js";
+import { toReadableAddress } from "../utils/to-readable-address.js";
 
 const MAX_LINKS = 50;
 const MAX_IMAGES = 50;
@@ -110,11 +111,14 @@ function shortenLinkAddress(
 
   const fullAddress = new URL(linkAddress, baseAddress);
 
+  // Letters outside English come as %-codes, which cost the AI several times more tokens than the letters
   if (fullAddress.origin === pageOrigin) {
-    return `${fullAddress.pathname}${fullAddress.search}${fullAddress.hash}`;
+    return toReadableAddress(
+      `${fullAddress.pathname}${fullAddress.search}${fullAddress.hash}`,
+    );
   }
 
-  return fullAddress.href;
+  return toReadableAddress(fullAddress.href);
 }
 
 async function readFormElement(
@@ -259,7 +263,7 @@ export const inspectPageTool: Tool<
     return {
       success: true,
       data: {
-        url,
+        url: toReadableAddress(url),
         title,
         headings: pageItems.headings,
         buttons: pageItems.buttons,

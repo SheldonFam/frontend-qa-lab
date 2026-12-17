@@ -201,6 +201,39 @@ describe("inspectPageTool", () => {
     ]);
   });
 
+  it("should write addresses with letters instead of %-codes, but keep codes that change the address", async () => {
+    await page.route("https://wiki.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `
+          <a href="/wiki/%E5%90%89%E9%9A%86%E5%9D%A1#%E5%8E%86%E5%8F%B2">历史</a>
+          <a href="/wiki/马来西亚">马来西亚</a>
+          <a href="https://other.test/wiki/%E9%A6%96%E9%83%BD">首都</a>
+          <a href="/files/a%2Fb?q=%3F">Slash and question mark codes</a>
+          <a href="/broken%E0%A4%A">Broken code</a>
+        `,
+      }),
+    );
+
+    await page.goto("https://wiki.test/wiki/%E5%90%89%E9%9A%86%E5%9D%A1");
+
+    const result = await inspectPageTool.execute({}, { page });
+
+    if (!result.success) {
+      throw new Error(result.error.message);
+    }
+
+    expect(result.data.url).toBe("https://wiki.test/wiki/吉隆坡");
+
+    expect(result.data.links).toEqual([
+      { name: "历史", href: "/wiki/吉隆坡#历史" },
+      { name: "马来西亚", href: "/wiki/马来西亚" },
+      { name: "首都", href: "https://other.test/wiki/首都" },
+      { name: "Slash and question mark codes", href: "/files/a%2Fb?q=%3F" },
+      { name: "Broken code", href: "/broken%E0%A4%A" },
+    ]);
+  });
+
   it("should give buttons the same names that click_element uses", async () => {
     await page.setContent(`
       <button>Save</button>

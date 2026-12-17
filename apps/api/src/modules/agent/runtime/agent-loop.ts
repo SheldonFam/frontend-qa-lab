@@ -5,6 +5,19 @@ import type {
 } from "../clients/agent-client.js";
 
 import type { ToolResult } from "../types/tool.types.js";
+import { isRecord } from "../utils/is-record.js";
+
+const PAGE_DESCRIPTION_TOOL = "inspect_page";
+
+const REMOVED_PAGE_DESCRIPTION = JSON.stringify({
+  success: true,
+  data: {
+    removed: true,
+    message:
+      "An older page description was removed to save space. Use the newest inspect_page result.",
+  },
+  error: null,
+});
 
 type AgentLoopInput = {
   client: AgentClient;
@@ -25,6 +38,22 @@ export type AgentLoopResult = {
   steps: number;
 };
 
+function isNewPageDescription(
+  toolName: string,
+  result: ToolResult<unknown>,
+): boolean {
+  if (toolName !== PAGE_DESCRIPTION_TOOL || !result.success) {
+    return false;
+  }
+
+  // An unchanged page gets a short answer without a description, so the last description is still needed
+  if (isRecord(result.data) && result.data.unchanged === true) {
+    return false;
+  }
+
+  return true;
+}
+
 export async function runAgentLoop(
   input: AgentLoopInput,
 ): Promise<AgentLoopResult> {
@@ -33,6 +62,7 @@ export async function runAgentLoop(
   const conversation = [...messages];
 
   let steps = 0;
+  let newestPageDescriptionIndex: number | null = null;
 
   while (steps < maxSteps) {
     signal?.throwIfAborted();
@@ -82,6 +112,23 @@ export async function runAgentLoop(
       signal?.throwIfAborted();
 
       const result = await executeTool(toolCall.name, toolCall.arguments);
+
+      // Every AI request sends the whole conversation again, so only the newest page description is kept
+      if (isNewPageDescription(toolCall.name, result)) {
+        if (newestPageDescriptionIndex !== null) {
+          const olderPageDescription = conversation[newestPageDescriptionIndex];
+
+          if (olderPageDescription.role === "tool") {
+            conversation[newestPageDescriptionIndex] = {
+              role: "tool",
+              toolCallId: olderPageDescription.toolCallId,
+              content: REMOVED_PAGE_DESCRIPTION,
+            };
+          }
+        }
+
+        newestPageDescriptionIndex = conversation.length;
+      }
 
       conversation.push({
         role: "tool",
