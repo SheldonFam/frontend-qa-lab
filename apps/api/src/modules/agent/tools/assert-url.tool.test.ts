@@ -87,6 +87,90 @@ describe("assertUrlTool", () => {
     });
   });
 
+  it("should pass when the expected path has the letters and the address has %-codes", async () => {
+    await page.goto("https://example.com/wiki/吉隆坡");
+
+    expect(page.url()).toBe(
+      "https://example.com/wiki/%E5%90%89%E9%9A%86%E5%9D%A1",
+    );
+
+    const result = await assertUrlTool.execute(
+      { expectedPath: "/wiki/吉隆坡" },
+      { page },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        expectedPath: "/wiki/吉隆坡",
+        actualPath: "/wiki/吉隆坡",
+        passed: true,
+        reason: "URL_MATCHED",
+      },
+      error: null,
+    });
+  });
+
+  it("should pass when the expected path has the same %-codes as the address", async () => {
+    await page.goto("https://example.com/wiki/吉隆坡");
+
+    const result = await assertUrlTool.execute(
+      { expectedPath: "/wiki/%E5%90%89%E9%9A%86%E5%9D%A1" },
+      { page },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        expectedPath: "/wiki/%E5%90%89%E9%9A%86%E5%9D%A1",
+        actualPath: "/wiki/吉隆坡",
+        passed: true,
+        reason: "URL_MATCHED",
+      },
+      error: null,
+    });
+  });
+
+  it("should fail when a %-coded slash is compared with a real slash, because they are different paths", async () => {
+    await page.goto("https://example.com/files/a%2Fb");
+
+    const result = await assertUrlTool.execute(
+      { expectedPath: "/files/a/b" },
+      { page },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        expectedPath: "/files/a/b",
+        actualPath: "/files/a%2Fb",
+        passed: false,
+        reason: "URL_MISMATCH",
+      },
+      error: null,
+    });
+  });
+
+  it("should compare a broken %-code as it is instead of crashing", async () => {
+    await page.goto("https://example.com/report");
+
+    const result = await assertUrlTool.execute(
+      { expectedPath: "/report%E0%A4%A" },
+      { page },
+    );
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        expectedPath: "/report%E0%A4%A",
+        actualPath: "/report",
+        passed: false,
+        reason: "URL_MISMATCH",
+      },
+      error: null,
+    });
+  });
+
   it("should fail when expected path is different", async () => {
     await page.goto("https://example.com/dashboard");
 

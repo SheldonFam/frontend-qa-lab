@@ -311,3 +311,201 @@ describe("runAgentLoop when the run is stopped", () => {
     );
   });
 });
+
+describe("runAgentLoop when the page is inspected more than once", () => {
+  const REMOVED_PAGE_DESCRIPTION = JSON.stringify({
+    success: true,
+    data: {
+      removed: true,
+      message:
+        "An older page description was removed to save space. Use the newest inspect_page result.",
+    },
+    error: null,
+  });
+
+  function toolCall(id: string, name: string): AgentClientResponse {
+    return {
+      type: "tool_calls",
+      toolCalls: [{ id, name, arguments: {} }],
+    };
+  }
+
+  // Keeps a copy of each request, because the loop keeps adding to the same conversation
+  async function runWithToolResults(
+    responses: AgentClientResponse[],
+    toolResults: ToolResult<unknown>[],
+  ): Promise<AgentClientInput["messages"][]> {
+    const requests: AgentClientInput["messages"][] = [];
+
+    await runAgentLoop({
+      client: {
+        generateResponse: async (input) => {
+          requests.push(structuredClone(input.messages));
+
+          const response = responses.shift();
+
+          if (!response) {
+            throw new Error("No mock response available");
+          }
+
+          return response;
+        },
+      },
+      messages: [{ role: "user", content: "Test the page." }],
+      tools: [],
+      executeTool: async () => {
+        const toolResult = toolResults.shift();
+
+        if (!toolResult) {
+          throw new Error("No mock tool result available");
+        }
+
+        return toolResult;
+      },
+      maxSteps: 10,
+    });
+
+    return requests;
+  }
+
+  function pageDescription(title: string): ToolResult<unknown> {
+    return { success: true, data: { title, links: [] }, error: null };
+  }
+
+  function toolMessage(
+    request: AgentClientInput["messages"],
+    toolCallId: string,
+  ): AgentClientInput["messages"][number] | undefined {
+    return request.find(
+      (message) => message.role === "tool" && message.toolCallId === toolCallId,
+    );
+  }
+
+  it("should send only the newest page description and keep other tool results", async () => {
+    const clickResult: ToolResult<unknown> = {
+      success: true,
+      data: { clicked: true },
+      error: null,
+    };
+
+    const requests = await runWithToolResults(
+      [
+        toolCall("call_1", "inspect_page"),
+        toolCall("call_2", "click_element"),
+        toolCall("call_3", "inspect_page"),
+        { type: "final", message: "Done." },
+      ],
+      [
+        pageDescription("First page"),
+        clickResult,
+        pageDescription("Second page"),
+      ],
+    );
+
+    expect(requests).toHaveLength(4);
+
+    // Before the second inspect, the first description is still the newest one
+    expect(toolMessage(requests[2], "call_1")).toEqual({
+      role: "tool",
+      toolCallId: "call_1",
+      content: JSON.stringify(pageDescription("First page")),
+    });
+
+    expect(toolMessage(requests[3], "call_1")).toEqual({
+      role: "tool",
+      toolCallId: "call_1",
+      content: REMOVED_PAGE_DESCRIPTION,
+    });
+
+    expect(toolMessage(requests[3], "call_2")).toEqual({
+      role: "tool",
+      toolCallId: "call_2",
+      content: JSON.stringify(clickResult),
+    });
+
+    expect(toolMessage(requests[3], "call_3")).toEqual({
+      role: "tool",
+      toolCallId: "call_3",
+      content: JSON.stringify(pageDescription("Second page")),
+    });
+  });
+
+  it("should keep the last description when the page did not change", async () => {
+    const unchangedPage: ToolResult<unknown> = {
+      success: true,
+      data: {
+        unchanged: true,
+        message: "The page has not changed since your last inspect_page call.",
+      },
+      error: null,
+    };
+
+    const requests = await runWithToolResults(
+      [
+        toolCall("call_1", "inspect_page"),
+        toolCall("call_2", "inspect_page"),
+        { type: "final", message: "Done." },
+      ],
+      [pageDescription("Only page"), unchangedPage],
+    );
+
+    expect(toolMessage(requests[2], "call_1")).toEqual({
+      role: "tool",
+      toolCallId: "call_1",
+      content: JSON.stringify(pageDescription("Only page")),
+    });
+  });
+
+  it("should keep the last description when inspecting the page fails", async () => {
+    const failedInspect: ToolResult<unknown> = {
+      success: false,
+      data: null,
+      error: { code: "INSPECT_FAILED", message: "The page could not be read." },
+    };
+
+    const requests = await runWithToolResults(
+      [
+        toolCall("call_1", "inspect_page"),
+        toolCall("call_2", "inspect_page"),
+        { type: "final", message: "Done." },
+      ],
+      [pageDescription("Only page"), failedInspect],
+    );
+
+    expect(toolMessage(requests[2], "call_1")).toEqual({
+      role: "tool",
+      toolCallId: "call_1",
+      content: JSON.stringify(pageDescription("Only page")),
+    });
+  });
+
+  it("should keep only the newest of three page descriptions", async () => {
+    const requests = await runWithToolResults(
+      [
+        toolCall("call_1", "inspect_page"),
+        toolCall("call_2", "inspect_page"),
+        toolCall("call_3", "inspect_page"),
+        { type: "final", message: "Done." },
+      ],
+      [
+        pageDescription("Page 1"),
+        pageDescription("Page 2"),
+        pageDescription("Page 3"),
+      ],
+    );
+
+    const lastRequest = requests[3];
+    const descriptions = lastRequest.filter(
+      (message) =>
+        message.role === "tool" && message.content !== REMOVED_PAGE_DESCRIPTION,
+    );
+
+    expect(descriptions).toEqual([
+      {
+        role: "tool",
+        toolCallId: "call_3",
+        content: JSON.stringify(pageDescription("Page 3")),
+      },
+    ]);
+  });
+});
