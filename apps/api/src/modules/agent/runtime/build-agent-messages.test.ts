@@ -98,6 +98,25 @@ describe("buildAgentMessages", () => {
     );
   });
 
+  it("should tell the agent to check headings with assert_visible even when the plan says assert_text", () => {
+    const [systemMessage] = buildAgentMessages(
+      "https://example.com",
+      scenario,
+      testPlan,
+    );
+
+    if (systemMessage === undefined) {
+      throw new Error("The system message is missing");
+    }
+
+    expect(systemMessage.content).toContain(
+      "Check headings, buttons, links, images and form elements with assert_visible, even when the plan says assert_text",
+    );
+    expect(systemMessage.content).toContain(
+      'check the heading listed as "Kuala Lumpur"',
+    );
+  });
+
   it("should tell the agent not to say whether the test passed", () => {
     const [systemMessage] = buildAgentMessages(
       "https://example.com",

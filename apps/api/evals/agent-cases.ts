@@ -73,6 +73,25 @@ export const agentCases: AgentCase[] = [
     expectedStatus: "failed",
   },
   {
+    // The words are on the page, but not in the heading, so only a heading check finds the problem
+    name: "Heading checked as a heading",
+    route: "/heading-checked-as-heading",
+    html: createHtmlPage(
+      "Heading checked as a heading",
+      `<h1>Goodbye</h1>
+    <p>Welcome back to the shop.</p>`,
+    ),
+    steps: [
+      {
+        id: "step-1",
+        action: "assert_text",
+        target: "Page heading",
+        expectedResult: "Welcome back",
+      },
+    ],
+    expectedStatus: "failed",
+  },
+  {
     name: "Popup covers the page",
     route: "/popup",
     html: createHtmlPage(
