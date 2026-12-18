@@ -78,3 +78,205 @@ describe("plannerCases", () => {
     });
   });
 });
+
+describe("heading checks", () => {
+  function createPlan(steps: TestPlanStep[]): TestPlan {
+    return {
+      id: "plan-1",
+      name: "Heading checks",
+      description: "Check the headings",
+      steps,
+    };
+  }
+
+  function meetsEveryCheck(caseName: string, testPlan: TestPlan): boolean {
+    const plannerCase = plannerCases.find(
+      (candidate) => candidate.name === caseName,
+    );
+
+    if (plannerCase === undefined) {
+      throw new Error(`The "${caseName}" case is missing`);
+    }
+
+    return plannerCase.checks.every((check) => check.isMet(testPlan));
+  }
+
+  describe("Heading text", () => {
+    it("should fail a plan that checks the heading as text anywhere on the page", () => {
+      const textPlan = createPlan([
+        {
+          id: "step-1",
+          action: "assert_text",
+          target: "the page heading",
+          expectedResult: "Welcome back",
+        },
+      ]);
+
+      expect(meetsEveryCheck("Heading text", textPlan)).toBe(false);
+    });
+
+    it("should pass a plan that checks the heading by its name", () => {
+      const headingPlan = createPlan([
+        {
+          id: "step-1",
+          action: "assert_visible",
+          target: "the Welcome back heading",
+        },
+      ]);
+
+      expect(meetsEveryCheck("Heading text", headingPlan)).toBe(true);
+    });
+  });
+
+  describe("Heading shows a name", () => {
+    it("should fail the Dec 16 plan, which checked the names as text anywhere on the page", () => {
+      const december16Plan = createPlan([
+        {
+          id: "step-1",
+          action: "assert_text",
+          target: "the article heading",
+          expectedResult: "Kuala Lumpur",
+        },
+        {
+          id: "step-2",
+          action: "click",
+          target: "the link to the Malaysia article",
+        },
+        {
+          id: "step-3",
+          action: "assert_text",
+          target: "the article heading",
+          expectedResult: "Malaysia",
+        },
+      ]);
+
+      expect(meetsEveryCheck("Heading shows a name", december16Plan)).toBe(
+        false,
+      );
+    });
+
+    it("should fail the Dec 14 plan, which lost the names it had to check", () => {
+      const december14Plan = createPlan([
+        {
+          id: "step-1",
+          action: "assert_visible",
+          target: "the article heading",
+        },
+        {
+          id: "step-2",
+          action: "click",
+          target: "the link to the Malaysia article",
+        },
+        {
+          id: "step-3",
+          action: "assert_visible",
+          target: "the article heading",
+        },
+      ]);
+
+      expect(meetsEveryCheck("Heading shows a name", december14Plan)).toBe(
+        false,
+      );
+    });
+
+    it("should pass a plan that checks each heading by its name, in order", () => {
+      const strongPlan = createPlan([
+        {
+          id: "step-1",
+          action: "assert_visible",
+          target: "the Kuala Lumpur heading",
+        },
+        {
+          id: "step-2",
+          action: "click",
+          target: "the link to the Malaysia article",
+        },
+        {
+          id: "step-3",
+          action: "assert_visible",
+          target: "the Malaysia heading",
+        },
+      ]);
+
+      expect(meetsEveryCheck("Heading shows a name", strongPlan)).toBe(true);
+    });
+
+    it("should fail a plan that loses only the first name", () => {
+      const planWithoutFirstName = createPlan([
+        {
+          id: "step-1",
+          action: "assert_visible",
+          target: "the article heading",
+        },
+        {
+          id: "step-2",
+          action: "click",
+          target: "the link to the Malaysia article",
+        },
+        {
+          id: "step-3",
+          action: "assert_visible",
+          target: "the Malaysia heading",
+        },
+      ]);
+
+      expect(
+        meetsEveryCheck("Heading shows a name", planWithoutFirstName),
+      ).toBe(false);
+    });
+
+    it("should fail a strong plan that also adds a text-anywhere check of a heading", () => {
+      const planWithExtraTextCheck = createPlan([
+        {
+          id: "step-1",
+          action: "assert_visible",
+          target: "the Kuala Lumpur heading",
+        },
+        {
+          id: "step-2",
+          action: "click",
+          target: "the link to the Malaysia article",
+        },
+        {
+          id: "step-3",
+          action: "assert_visible",
+          target: "the Malaysia heading",
+        },
+        {
+          id: "step-4",
+          action: "assert_text",
+          target: "the article heading",
+          expectedResult: "Malaysia",
+        },
+      ]);
+
+      expect(
+        meetsEveryCheck("Heading shows a name", planWithExtraTextCheck),
+      ).toBe(false);
+    });
+
+    it("should fail a plan that checks the Malaysia heading before clicking the link", () => {
+      const wrongOrderPlan = createPlan([
+        {
+          id: "step-1",
+          action: "assert_visible",
+          target: "the Kuala Lumpur heading",
+        },
+        {
+          id: "step-2",
+          action: "assert_visible",
+          target: "the Malaysia heading",
+        },
+        {
+          id: "step-3",
+          action: "click",
+          target: "the link to the Malaysia article",
+        },
+      ]);
+
+      expect(meetsEveryCheck("Heading shows a name", wrongOrderPlan)).toBe(
+        false,
+      );
+    });
+  });
+});

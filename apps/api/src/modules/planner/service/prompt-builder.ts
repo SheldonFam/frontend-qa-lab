@@ -93,6 +93,7 @@ Rules:
     It checks every image on the page, so it has no target.
 
 18. Use assert_visible for headings, buttons, links, images and form fields, for example "the Data Tables heading".
+    When the requirements say what a heading shows or says, put those words in the target, for example "the Kuala Lumpur heading" for "check that the heading shows Kuala Lumpur".
     Use assert_text only for plain text that is none of these, for example a sentence or a price.
 
 19. When the requirements ask to search for something or to send a form, add a click step on the button that sends it, for example "the Search button" or "the Submit button", right after the last fill step.

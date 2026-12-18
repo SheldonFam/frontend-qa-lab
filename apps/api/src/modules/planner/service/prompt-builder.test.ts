@@ -118,6 +118,20 @@ describe("buildPlannerPrompt", () => {
     );
   });
 
+  it("should tell the planner to put what a heading shows into the target", () => {
+    const result = buildPlannerPrompt({
+      targetUrl: "https://example.com",
+      languages: ["en"],
+      routes: ["/"],
+      viewports: [{ name: "Desktop", width: 1440, height: 900 }],
+      requirements: "Check that the article heading shows Kuala Lumpur",
+    });
+
+    expect(result.systemPrompt).toContain(
+      'When the requirements say what a heading shows or says, put those words in the target, for example "the Kuala Lumpur heading"',
+    );
+  });
+
   it("should tell the planner to click the button that sends a search or a form", () => {
     const result = buildPlannerPrompt({
       targetUrl: "https://example.com",

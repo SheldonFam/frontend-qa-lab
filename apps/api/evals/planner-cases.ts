@@ -54,9 +54,25 @@ export const plannerCases: PlannerCase[] = [
     }),
     checks: [
       hasStep({
-        actions: ["assert_text", "assert_visible"],
+        actions: ["assert_visible"],
         text: "welcome back",
       }),
+    ],
+  },
+  {
+    // The real Malay Wikipedia requirements: one plan lost the names, another checked them as text anywhere on the page
+    name: "Heading shows a name",
+    input: createInput({
+      requirements:
+        "Check that the article heading shows Kuala Lumpur, then click the link to the Malaysia article and check that its heading shows Malaysia.",
+    }),
+    checks: [
+      hasStepsInOrder([
+        { actions: ["assert_visible"], text: "kuala lumpur" },
+        { actions: ["click"], text: "malaysia" },
+        { actions: ["assert_visible"], text: "malaysia" },
+      ]),
+      hasNoStep("assert_text"),
     ],
   },
   {
