@@ -6,6 +6,7 @@ import type { BrowserDiagnostics } from "../types/tool.types.js";
 import { createAgentRuntime } from "./agent-runtime.js";
 import { buildAgentMessages } from "./build-agent-messages.js";
 import { buildAssertions } from "./build-assertions.js";
+import { getChecksBeforeFirstAction } from "./get-checks-before-first-action.js";
 import { getPageDetails } from "./get-page-details.js";
 import { getUnfinishedActions } from "./get-unfinished-actions.js";
 import { env } from "../../../config/env.js";
@@ -104,6 +105,7 @@ export async function runAgentScenario(
       viewport: scenario.viewport,
       language: scenario.language,
       allowedTools,
+      checksBeforeFirstAction: getChecksBeforeFirstAction(testPlan),
       onAgentStep,
     });
 
