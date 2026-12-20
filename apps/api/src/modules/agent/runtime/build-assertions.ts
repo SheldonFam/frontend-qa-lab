@@ -3,12 +3,7 @@ import { isRecord } from "../utils/is-record.js";
 import type { ToolCallResult } from "../types/tool.types.js";
 import type { ScenarioResult } from "../../runs/types/scenario.types.js";
 
-const ASSERTION_TOOLS = [
-  "assert_visible",
-  "assert_text",
-  "assert_url",
-  "assert_images_loaded",
-];
+import { ASSERTION_TOOLS } from "./tool-groups.js";
 
 const VISIBLE_CHECK_TOOL = "assert_visible";
 const NOT_FOUND_REASON = "ELEMENT_NOT_FOUND";

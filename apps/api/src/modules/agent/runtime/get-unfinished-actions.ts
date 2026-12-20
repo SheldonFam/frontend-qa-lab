@@ -2,12 +2,7 @@ import { isRecord } from "../utils/is-record.js";
 
 import type { AgentStep } from "../../runs/types/scenario.types.js";
 
-const ACTION_TOOLS = [
-  "click_element",
-  "fill_input",
-  "set_checked",
-  "select_option",
-];
+import { ACTION_TOOLS } from "./tool-groups.js";
 
 function getElementName(toolArguments: unknown): string | null {
   if (isRecord(toolArguments) && typeof toolArguments.name === "string") {

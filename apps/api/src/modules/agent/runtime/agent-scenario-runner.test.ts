@@ -185,6 +185,41 @@ describe("runAgentScenario", () => {
     );
   });
 
+  it("should give the agent runtime the checks the plan lists before its first click", async () => {
+    const runtime = createRuntime();
+
+    runtime.runAgent.mockRejectedValue(new Error("Stop after the page opens"));
+
+    vi.mocked(createAgentRuntime).mockResolvedValue(
+      runtime as unknown as AgentRuntime,
+    );
+
+    const planWithChecksFirst: TestPlan = {
+      id: "plan-2",
+      name: "Computers",
+      description: "Open the Computers category.",
+      steps: [
+        { id: "step-1", action: "assert_visible", target: "the page heading" },
+        { id: "step-2", action: "click", target: "the Computers category" },
+      ],
+    };
+
+    await runAgentScenario(
+      browser,
+      configuration,
+      scenario,
+      planWithChecksFirst,
+      "run-1",
+    );
+
+    expect(createAgentRuntime).toHaveBeenCalledWith(
+      browser,
+      expect.objectContaining({
+        checksBeforeFirstAction: ["the page heading"],
+      }),
+    );
+  });
+
   it("should give the step callback to the agent runtime", async () => {
     const runtime = createRuntime();
     const onAgentStep = vi.fn();

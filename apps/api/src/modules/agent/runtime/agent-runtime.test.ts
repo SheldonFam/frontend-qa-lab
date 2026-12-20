@@ -548,3 +548,224 @@ describe("Agent Runtime", () => {
     }
   });
 });
+
+describe("Agent Runtime when the plan starts with checks", () => {
+  let browser: Browser;
+
+  beforeAll(async () => {
+    browser = await launchBrowser();
+  });
+
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  type ScriptedCall = { name: string; arguments: Record<string, unknown> };
+
+  // Plays the calls in order, one per AI answer, then finishes
+  function createScriptedClient(calls: ScriptedCall[]): AgentClient {
+    return {
+      async generateResponse({ messages }) {
+        const toolMessageCount = messages.filter(
+          (message) => message.role === "tool",
+        ).length;
+        const nextCall = calls[toolMessageCount];
+
+        if (nextCall === undefined) {
+          return { type: "final", message: "Done" };
+        }
+
+        return {
+          type: "tool_calls",
+          toolCalls: [
+            {
+              id: `call-${toolMessageCount + 1}`,
+              name: nextCall.name,
+              arguments: nextCall.arguments,
+            },
+          ],
+        };
+      },
+    };
+  }
+
+  const PAGE = `
+    <h1>Welcome</h1>
+    <a href="#next" onclick="document.body.innerHTML = '<h1>Next page</h1>'; return false;">Next</a>
+    <label><input type="checkbox" /> Newsletter</label>
+    <label>Plan <select><option>Free</option><option>Pro</option></select></label>
+    <label>Name <input type="text" /></label>
+  `;
+
+  const CLICK_NEXT: ScriptedCall = {
+    name: "click_element",
+    arguments: { role: "link", name: "Next" },
+  };
+
+  const CHECK_WELCOME: ScriptedCall = {
+    name: "assert_visible",
+    arguments: { role: "heading", name: "Welcome" },
+  };
+
+  async function runScript(
+    checksBeforeFirstAction: string[] | undefined,
+    calls: ScriptedCall[],
+  ) {
+    const runtime = await createAgentRuntime(browser, {
+      runId: "run-checks-first",
+      scenarioId: "scenario-checks-first",
+      viewport: { width: 1280, height: 720 },
+      language: "en",
+      allowedTools: [
+        "inspect_page",
+        "click_element",
+        "fill_input",
+        "set_checked",
+        "select_option",
+        "assert_visible",
+      ],
+      checksBeforeFirstAction,
+    });
+
+    try {
+      await runtime.page.setContent(PAGE);
+
+      await runtime.runAgent({
+        client: createScriptedClient(calls),
+        messages: [{ role: "user", content: "Follow the plan." }],
+        maxSteps: 10,
+      });
+
+      const heading = await runtime.page.locator("h1").textContent();
+
+      return { agentSteps: runtime.agentSteps, heading };
+    } finally {
+      await runtime.close();
+    }
+  }
+
+  it("should refuse a click before the plan's first checks and leave the page as it is", async () => {
+    const { agentSteps, heading } = await runScript(
+      ["the Welcome heading"],
+      [CLICK_NEXT],
+    );
+
+    expect(heading).toBe("Welcome");
+    expect(agentSteps).toEqual([
+      {
+        tool: "click_element",
+        arguments: { role: "link", name: "Next" },
+        success: false,
+        passed: null,
+        error:
+          'Do the test plan\'s first checks before any click, fill, tick or choice: "the Welcome heading". 0 of 1 done. Check them on the page as it is now.',
+      },
+    ]);
+  });
+
+  it("should allow the click once the robot has done the checks, like today's Web Scraper slip done in order", async () => {
+    const { agentSteps, heading } = await runScript(
+      ["the Welcome heading"],
+      [CLICK_NEXT, CHECK_WELCOME, CLICK_NEXT],
+    );
+
+    expect(heading).toBe("Next page");
+    expect(
+      agentSteps.map((agentStep) => `${agentStep.tool} ${agentStep.success}`),
+    ).toEqual([
+      "click_element false",
+      "assert_visible true",
+      "click_element true",
+    ]);
+  });
+
+  it("should count a check that ran and failed, because the order is what matters here", async () => {
+    const { heading } = await runScript(
+      ["the Goodbye heading"],
+      [
+        {
+          name: "assert_visible",
+          arguments: { role: "heading", name: "Goodbye" },
+        },
+        CLICK_NEXT,
+      ],
+    );
+
+    expect(heading).toBe("Next page");
+  });
+
+  it("should not count a check the tool could not run", async () => {
+    const { agentSteps, heading } = await runScript(
+      ["the Welcome heading"],
+      [{ name: "assert_visible", arguments: { role: "heading" } }, CLICK_NEXT],
+    );
+
+    expect(heading).toBe("Welcome");
+    expect(agentSteps.map((agentStep) => agentStep.success)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("should not count looking at the page as a check", async () => {
+    const { heading } = await runScript(
+      ["the Welcome heading"],
+      [{ name: "inspect_page", arguments: {} }, CLICK_NEXT],
+    );
+
+    expect(heading).toBe("Welcome");
+  });
+
+  it("should wait for every listed check, not just the first", async () => {
+    const { agentSteps, heading } = await runScript(
+      ["the Welcome heading", "the Next link"],
+      [CHECK_WELCOME, CLICK_NEXT],
+    );
+
+    expect(heading).toBe("Welcome");
+    expect(agentSteps[1]).toMatchObject({
+      success: false,
+      error: expect.stringContaining("1 of 2 done"),
+    });
+  });
+
+  it.each([
+    {
+      tool: "fill",
+      call: {
+        name: "fill_input",
+        arguments: { role: "textbox", name: "Name", value: "Sheldon" },
+      },
+    },
+    {
+      tool: "tick",
+      call: {
+        name: "set_checked",
+        arguments: { role: "checkbox", name: "Newsletter", checked: true },
+      },
+    },
+    {
+      tool: "dropdown choice",
+      call: {
+        name: "select_option",
+        arguments: { name: "Plan", option: "Pro" },
+      },
+    },
+  ])("should refuse a $tool before the checks too", async ({ call }) => {
+    const { agentSteps } = await runScript(["the Welcome heading"], [call]);
+
+    expect(agentSteps[0]).toMatchObject({
+      success: false,
+      error: expect.stringContaining("first checks"),
+    });
+  });
+
+  it.each([
+    { label: "the plan starts with a click", checks: [] },
+    { label: "no plan was given", checks: undefined },
+  ])("should allow a click straight away when $label", async ({ checks }) => {
+    const { heading } = await runScript(checks, [CLICK_NEXT]);
+
+    expect(heading).toBe("Next page");
+  });
+});

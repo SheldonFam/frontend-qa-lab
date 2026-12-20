@@ -17,6 +17,7 @@ import { convertToolsToDefinitions } from "../utils/tool-schema-converter.js";
 
 import { runAgentLoop, type AgentLoopResult } from "./agent-loop.js";
 import { buildAgentStep } from "./build-agent-step.js";
+import { ACTION_TOOLS, ASSERTION_TOOLS } from "./tool-groups.js";
 
 import type {
   ToolCallResult,
@@ -47,6 +48,7 @@ type AgentRuntimeOptions = {
   viewport: ViewportSize;
   language: string;
   allowedTools: string[];
+  checksBeforeFirstAction?: string[];
   onAgentStep?: (agentStep: AgentStep) => void;
 };
 
@@ -118,12 +120,51 @@ export async function createAgentRuntime(
     const agentSteps: AgentStep[] = [];
     const toolCallResults: ToolCallResult[] = [];
     let lastPageInspection: string | null = null;
+    let checksDone = 0;
+
+    // The AI sees the whole plan and sometimes jumps to the first click, so the checks the plan lists before it would run on the next page
+    const getChecksFirstResult = (
+      toolName: string,
+    ): ToolResult<unknown> | null => {
+      const checks = options.checksBeforeFirstAction;
+
+      if (
+        checks === undefined ||
+        !ACTION_TOOLS.includes(toolName) ||
+        checksDone >= checks.length
+      ) {
+        return null;
+      }
+
+      const checkList = checks.map((check) => `"${check}"`).join(", ");
+
+      return {
+        success: false,
+        data: null,
+        error: {
+          code: "CHECKS_FIRST",
+          message: `Do the test plan's first checks before any click, fill, tick or choice: ${checkList}. ${checksDone} of ${checks.length} done. Check them on the page as it is now.`,
+        },
+      };
+    };
 
     const executeAgentTool = async (
       toolName: string,
       args: unknown,
     ): Promise<ToolResult<unknown>> => {
-      const result = await executeTool(toolName, args);
+      const checksFirstResult = getChecksFirstResult(toolName);
+      let result: ToolResult<unknown>;
+
+      if (checksFirstResult !== null) {
+        result = checksFirstResult;
+      } else {
+        result = await executeTool(toolName, args);
+      }
+
+      if (ASSERTION_TOOLS.includes(toolName) && result.success) {
+        checksDone += 1;
+      }
+
       const agentStep = buildAgentStep(toolName, args, result);
 
       agentSteps.push(agentStep);
